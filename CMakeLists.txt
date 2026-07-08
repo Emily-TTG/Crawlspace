@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.30)
+
+project(Crawlspace C CXX)
+
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+cmake_policy(SET CMP0077 NEW)
+
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/Diagnostics.cmake)
+
+option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
+option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
+
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+function(default_options TARGET)
+	if(${CRAWLSPACE_STRICT_DIAGNOSTICS})
+		c_strict_diagnostics(${TARGET})
+	endif()
+
+	target_compile_options(
+			${TARGET} PRIVATE
+			"$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=.>")
+
+	if(${CRAWLSPACE_TIME_TRACE})
+		target_compile_options(
+				${TARGET} PRIVATE
+				"$<$<CXX_COMPILER_ID:Clang>:-ftime-trace>")
+	endif()
+endfunction()
+
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/common)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/client)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)

@@ -1,0 +1,219 @@
+#include <crawlspace/server/console.hpp>
+#include <crawlspace/server/database.hpp>
+#include <crawlspace/server/server.hpp>
+
+#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/log.hpp>
+#include <crawlspace/common/session.inl>
+
+#include <boost/asio/io_context.hpp>
+
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_io.hpp>
+
+namespace crawlspace {
+	template class session<server::server_session, net::native_transport>;
+}
+
+namespace crawlspace::server {
+	server_session::server_session(
+			const std::shared_ptr<spdlog::logger>& logger,
+			net::native_transport&& transport,
+			server_state& state,
+			datagram_listener& listener) :
+					session(logger, std::move(transport)),
+					state(state),
+					listener(listener) {
+
+		notify_on_close = true;
+	}
+
+	void server_session::consume_datagram(
+			const std::span<const std::byte> raw,
+			const boost::asio::ip::udp::endpoint& endpoint) {
+
+		if(consume_datagram(raw)) datagram_endpoint = endpoint;
+	}
+
+	awaitable server_session::send_datagram(
+			std::unique_ptr<std::pmr::vector<std::byte>> buffer) const {
+
+		co_await listener.send_to(datagram_endpoint, std::move(buffer));
+	}
+
+	awaitable server_session::handle(
+			const protocol::authorize& authorize,
+			const std::span<const std::byte> password) {
+
+		auto self = this->shared_from_this();
+
+		const std::string_view raw(authorize.username);
+		const std::string_view username(
+				raw.begin(),
+				std::ranges::find(raw, '\0'));
+
+		const auto lookup = co_await state.database->lookup_user_by_name(
+				std::string(username));
+
+		if(!lookup) {
+			co_await send<protocol::authorize_failure>({
+					protocol::authorize_failure_reason::invalid_credentials
+			});
+			co_await close();
+			co_return;
+		}
+
+		if(crypto_pwhash_str_verify(
+				lookup.assume_value().password_hash.c_str(),
+				reinterpret_cast<const char*>(password.data()),
+				password.size()) == -1) {
+
+			co_await send<protocol::authorize_failure>({
+					protocol::authorize_failure_reason::invalid_credentials
+			});
+
+			co_await close();
+			co_return;
+		}
+
+		uuid = lookup.assume_value().user_id;
+
+		if(!state.sessions.try_emplace(uuid, std::ref(*this))) {
+			co_await send<protocol::authorize_failure>({
+					protocol::authorize_failure_reason::already_logged_in
+			});
+
+			co_await close();
+			co_return;
+		}
+
+		SPDLOG_LOGGER_INFO(
+				logger,
+				"authorized client '{}' as '{}' (username '{}')",
+				transport.get_remote_endpoint().address().to_string(),
+				boost::uuids::to_string(uuid),
+				username);
+
+		co_await send<protocol::authorize_response>({
+				protocol::to_network_uuid(uuid)
+		});
+	}
+
+	// ReSharper disable once CppMemberFunctionMayBeConst
+	awaitable server_session::handle(
+			const protocol::client_message&,
+			const std::span<const std::byte> text) {
+
+		const std::string_view message(
+				reinterpret_cast<const char*>(text.data()),
+				text.size());
+
+		SPDLOG_LOGGER_INFO(logger, "{}", message);
+		co_return;
+	}
+
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	awaitable server_session::handle(const protocol::null&) {
+		co_return;
+	}
+
+	server::server(
+			boost::asio::io_context& context,
+			const std::uint16_t port,
+			server_state& state,
+			const logger_config& config) :
+			server_logger(std::make_shared<spdlog::logger>("server")),
+			session_logger(std::make_shared<spdlog::logger>("session")),
+			state(state),
+			acceptor(
+					context,
+					boost::asio::ip::tcp::endpoint(
+							boost::asio::ip::tcp::v4(),
+							port)),
+			listener(session_logger, context, port, state),
+			signal_set(context, SIGINT, SIGTERM) {
+
+		apply_logger_defaults(server_logger, config);
+		apply_logger_defaults(session_logger, config);
+
+		signal_set.async_wait([&](
+				const boost::system::error_code& error,
+				int) {
+
+			if(error) return;
+
+			console::stop();
+			shutdown();
+		});
+	}
+
+	server::~server() = default;
+
+	void server::accept() {
+		acceptor.async_accept(
+				[this](
+						const boost::system::error_code& error,
+						boost::asio::ip::tcp::socket socket) {
+
+					if(error == boost::asio::error::operation_aborted) return;
+
+					if(error) {
+						SPDLOG_LOGGER_ERROR(
+								server_logger,
+								"failed connection: {}",
+								error.message());
+					}
+					else {
+						const auto session = std::make_shared<server_session>(
+								session_logger,
+								net::native_transport(std::move(socket)),
+								state,
+								listener);
+
+						sessions.push_back(session);
+
+						coroutine::spawn_detached(
+								acceptor.get_executor(),
+								session->listen());
+					}
+
+					accept();
+				});
+	}
+
+	void server::listen() {
+		coroutine::spawn_detached(acceptor.get_executor(), listener.listen());
+		accept();
+	}
+
+	void server::shutdown() {
+		SPDLOG_LOGGER_INFO(server_logger, "shutting down...");
+
+		boost::system::error_code error{};
+		acceptor.close(error);
+
+		if(error) {
+			SPDLOG_LOGGER_ERROR(
+					server_logger,
+					"unable to gracefully close acceptor: {}",
+					error.message());
+		}
+
+		listener.close();
+
+		SPDLOG_LOGGER_INFO(
+				server_logger,
+				"terminating '{}' sessions...",
+				sessions.size());
+
+		for(const auto& session : sessions) {
+			coroutine::spawn_detached(
+					acceptor.get_executor(),
+					session->close());
+		}
+
+		SPDLOG_LOGGER_INFO(server_logger, "done");
+
+		signal_set.cancel();
+	}
+}

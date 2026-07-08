@@ -1,0 +1,33 @@
+#include <crawlspace/common/protocol.hpp>
+
+#include <boost/uuid/uuid_io.hpp>
+
+namespace crawlspace::protocol {
+	network_uuid to_network_uuid(const boost::uuids::uuid& uuid) {
+		const auto bytes = std::as_bytes(std::span(&uuid, 1));
+		network_uuid result{};
+
+		std::ranges::copy(bytes, result.begin());
+
+		return result;
+	}
+
+	[[nodiscard]]
+	boost::uuids::uuid from_network_uuid(const network_uuid& uuid) {
+		boost::uuids::uuid result{};
+		auto bytes = std::as_writable_bytes(std::span(&result, 1));
+
+		std::ranges::copy(uuid, bytes.begin());
+
+		return result;
+	}
+
+	[[nodiscard]]
+	network_username to_network_username(const std::string_view username) {
+		network_username result{};
+
+		std::ranges::copy(username.begin(), username.end(), result.begin());
+
+		return result;
+	}
+}

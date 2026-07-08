@@ -1,0 +1,5 @@
+#pragma once
+
+namespace crawlspace::server {
+	inline constexpr std::string_view sql_schema = R"sql(@CRAWLSPACE_SCHEMA_SQL@)sql";
+}

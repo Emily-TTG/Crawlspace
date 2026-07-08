@@ -1,0 +1,68 @@
+[submodule "cmake"]
+	path = cmake
+	url = https://github.com/Emily-TTG/CMakeHelpers
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/boost"]
+	path = common/vendor/boost
+	url = https://github.com/boostorg/boost
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/spdlog"]
+	path = common/vendor/spdlog
+	url = https://github.com/gabime/spdlog
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/magic_enum"]
+	path = common/vendor/magic_enum
+	url = https://github.com/Neargye/magic_enum
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/entt"]
+	path = common/vendor/entt
+	url = https://github.com/skypjack/entt
+	shallow = true
+	ignore = dirty
+
+[submodule "client/vendor/ogre"]
+	path = client/vendor/ogre
+	url = https://github.com/OGRECave/ogre
+	shallow = true
+	ignore = dirty
+
+[submodule "server/vendor/sqlitecpp"]
+	path = server/vendor/sqlitecpp
+	url = https://github.com/srombauts/sqlitecpp
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/function2"]
+	path = common/vendor/function2
+	url = https://github.com/Naios/function2
+	shallow = true
+	ignore = dirty
+
+[submodule "client/vendor/sdl"]
+	path = client/vendor/sdl
+	url = https://github.com/libsdl-org/SDL/
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/glm"]
+	path = common/vendor/glm
+	url = https://github.com/g-truc/glm
+	shallow = true
+	ignore = dirty
+[submodule "common/vendor/libsodium"]
+	path = common/vendor/libsodium
+	url = https://github.com/robinlinden/libsodium-cmake
+[submodule "server/vendor/isocline"]
+	path = server/vendor/isocline
+	url = https://github.com/daanx/isocline
+[submodule "common/vendor/frozen"]
+	path = common/vendor/frozen
+	url = https://github.com/serge-sans-paille/frozen

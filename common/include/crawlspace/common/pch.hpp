@@ -1,0 +1,53 @@
+#pragma once
+
+#include <atomic>
+#include <array>
+#include <bit>
+#include <concepts>
+#include <format>
+#include <functional>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <memory_resource>
+#include <mutex>
+#include <optional>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <thread>
+#include <type_traits>
+#include <vector>
+
+#include <cerrno>
+#include <csignal>
+#include <cstdint>
+#include <cstddef>
+#include <cstring>
+
+#include <boost/container/stable_vector.hpp>
+
+#include <boost/unordered/concurrent_flat_map.hpp>
+
+#include <boost/mp11.hpp>
+
+#include <boost/outcome/result.hpp>
+
+#include <boost/pfr/functions_for.hpp>
+
+#include <entt/entt.hpp>
+
+#include <frozen/string.h>
+#include <frozen/unordered_map.h>
+
+#include <function2/function2.hpp>
+
+#include <glm/vec3.hpp>
+
+#include <magic_enum/magic_enum.hpp>
+
+#include <spdlog/spdlog.h>
+
+using namespace std::string_view_literals;
