@@ -119,7 +119,7 @@ namespace crawlspace::server {
 
 	server::server(
 			boost::asio::io_context& context,
-			const std::uint16_t port,
+			const boost::asio::ip::port_type port,
 			server_state& state,
 			const logger_config& config) :
 			server_logger(std::make_shared<spdlog::logger>("server")),

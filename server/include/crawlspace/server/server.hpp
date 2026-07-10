@@ -82,7 +82,7 @@ namespace crawlspace::server {
 	public:
 		server(
 				boost::asio::io_context&,
-				std::uint16_t,
+				boost::asio::ip::port_type,
 				server_state&,
 				const logger_config&);
 

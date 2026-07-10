@@ -17,7 +17,7 @@ namespace crawlspace::client {
 			const std::shared_ptr<spdlog::logger>&,
 			boost::asio::io_context&,
 			std::string_view,
-			std::uint16_t);
+			boost::asio::ip::port_type);
 
 	class client_session :
 			public session<client_session, net::reliable_transport> {

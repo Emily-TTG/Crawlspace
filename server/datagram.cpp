@@ -7,7 +7,7 @@ namespace crawlspace::server {
 	datagram_listener::datagram_listener(
 			const std::shared_ptr<spdlog::logger>& logger,
 			const boost::asio::any_io_executor& executor,
-			const std::uint16_t port,
+			const boost::asio::ip::port_type port,
 			server_state& state) :
 			logger(logger),
 			state(state),

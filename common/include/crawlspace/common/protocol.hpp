@@ -3,10 +3,12 @@
 #include <crawlspace/common/component.hpp>
 #include <crawlspace/common/secure.hpp>
 
+#include <boost/asio/ip/basic_endpoint.hpp>
+
 #include <boost/uuid/uuid.hpp>
 
 namespace crawlspace::protocol {
-	static constexpr std::uint16_t port = 2424;
+	static constexpr boost::asio::ip::port_type port = 2424;
 
 	static constexpr std::size_t datagram_max_size = 2048;
 

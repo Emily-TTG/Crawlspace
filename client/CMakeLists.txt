@@ -7,11 +7,23 @@ default_options(client)
 target_link_libraries(client PRIVATE common)
 target_link_libraries(client PRIVATE OgreMain SDL3::SDL3-static)
 
-target_include_directories(client PRIVATE ${CMAKE_CURRENT_LIST_DIR}/include)
+set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
+set(CRAWLSPACE_CLIENT_WEB ${CMAKE_CURRENT_LIST_DIR}/platform/web)
+
+target_include_directories(
+		client PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/include
+
+		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/include/crawlspace/net/transport.hpp>)
 
 target_sources(
 		client PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/client.hpp
 
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp
-		${CMAKE_CURRENT_LIST_DIR}/main.cpp)
+		${CMAKE_CURRENT_LIST_DIR}/main.cpp
+
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_CLIENT_NATIVE}/connect.cpp>
+
+		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/connect.cpp>
+		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/transport.cpp>)

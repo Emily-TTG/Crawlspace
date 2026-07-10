@@ -257,7 +257,10 @@ namespace crawlspace {
 			}
 		}
 
-		co_await transport.read(buffer, get_transfer_size<type>());
+		if(co_await transport.read(buffer, get_transfer_size<type>())) {
+			schedule_next = false;
+			co_return false;
+		}
 
 		const auto packet = get<type>();
 		if(!packet) co_return false;
@@ -272,9 +275,13 @@ namespace crawlspace {
 							protocol::ciphertext_overhead :
 							0);
 
-			co_await transport.read(
+			if(co_await transport.read(
 					buffer,
-					boost::asio::transfer_exactly(transfer));
+					boost::asio::transfer_exactly(transfer))) {
+
+				schedule_next = false;
+				co_return false;
+			}
 
 			const auto freeform = get_bytes(length);
 			if(!freeform) co_return false;
@@ -459,9 +466,12 @@ namespace crawlspace {
 					schedule_finish_secure = false;
 				}
 
-				co_await transport.read(
+				if(co_await transport.read(
 						buffer,
-						get_transfer_size<protocol::packet_header>());
+						get_transfer_size<protocol::packet_header>())) {
+
+					break;
+				}
 
 				const auto header = get<protocol::packet_header>();
 				if(!header) break;

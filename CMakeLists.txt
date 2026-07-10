@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.30)
 
+if(EMSCRIPTEN)
+	set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+endif()
+
 project(Crawlspace C CXX)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -34,4 +38,7 @@ endfunction()
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/common)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/client)
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
+
+if(NOT EMSCRIPTEN)
+	add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
+endif()

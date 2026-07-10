@@ -28,7 +28,7 @@ namespace crawlspace::server {
 		datagram_listener(
 				const std::shared_ptr<spdlog::logger>&,
 				const boost::asio::any_io_executor&,
-				std::uint16_t,
+				boost::asio::ip::port_type,
 				server_state&);
 
 		datagram_listener(const datagram_listener&) = delete;
