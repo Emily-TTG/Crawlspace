@@ -79,7 +79,7 @@ namespace crawlspace::server {
 
 		uuid = lookup.assume_value().user_id;
 
-		if(!state.sessions.try_emplace(uuid, std::ref(*this))) {
+		if(!state.sessions.try_emplace(uuid, self)) {
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::already_logged_in
 			});
@@ -117,7 +117,7 @@ namespace crawlspace::server {
 
 		uuid = state.uuid_generator();
 
-		if(!state.sessions.try_emplace(uuid, std::ref(*this))) {
+		if(!state.sessions.try_emplace(uuid, self)) {
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::already_logged_in
 			});

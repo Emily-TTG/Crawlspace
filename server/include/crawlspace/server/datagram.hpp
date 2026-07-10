@@ -25,9 +25,7 @@ namespace crawlspace::server {
 		 *				future.
 		 * socket->set_option(boost::asio::udp::socket::reuse_address(true));
 		 */
-		//
 		net::native_unreliable_transport transport;
-		std::array<std::byte, protocol::datagram_max_size> receive_buffer;
 
 	public:
 		datagram_listener(

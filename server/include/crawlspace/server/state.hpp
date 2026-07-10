@@ -7,6 +7,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
 
+#include <tbb/concurrent_vector.h>
 #include <tbb/task_arena.h>
 
 namespace crawlspace::server {
@@ -20,10 +21,10 @@ namespace crawlspace::server {
 
 		std::unique_ptr<database> database;
 
-		boost::container::stable_vector<world> loaded_worlds;
-		boost::unordered::concurrent_flat_map<boost::uuids::uuid, std::reference_wrapper<world>> client_worlds;
+		tbb::concurrent_vector<std::shared_ptr<world>> loaded_worlds;
+		boost::unordered::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<world>> client_worlds;
 
-		boost::unordered::concurrent_flat_map<boost::uuids::uuid, std::reference_wrapper<server_session>> sessions;
+		boost::unordered::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<server_session>> sessions;
 
 		boost::uuids::random_generator uuid_generator;
 	};

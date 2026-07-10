@@ -3,7 +3,6 @@
 #include <crawlspace/server/state.hpp>
 #include <crawlspace/server/datagram.hpp>
 
-#include <crawlspace/common/log.hpp>
 #include <crawlspace/common/session.hpp>
 
 #include <crawlspace/net/transport.hpp>

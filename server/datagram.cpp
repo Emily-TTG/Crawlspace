@@ -14,8 +14,7 @@ namespace crawlspace::server {
 			logger(logger),
 			state(state),
 			strand(io_pool.get_executor()),
-			transport(logger, io_pool),
-			receive_buffer{} {
+			transport(logger, io_pool) {
 
 		if(const auto error = transport.bind(
 				boost::asio::ip::address_v4::any(), port)) {
@@ -26,10 +25,13 @@ namespace crawlspace::server {
 
 	awaitable datagram_listener::listen() {
 		while(transport.alive()) {
+			auto datagram = std::make_shared<
+					std::array<std::byte, protocol::datagram_max_size>>();
+
 			const auto [ received, sender, error ] =
 					co_await coroutine::spawn_awaitable(
 							strand,
-							transport.read(receive_buffer));
+							transport.read(*datagram));
 
 			if(error == boost::asio::error::operation_aborted) co_return;
 
@@ -47,7 +49,7 @@ namespace crawlspace::server {
 
 			const auto* header =
 					reinterpret_cast<const protocol::datagram_header*>(
-							receive_buffer.data());
+							datagram->data());
 
 			const boost::uuids::uuid uuid =
 					protocol::from_network_uuid(header->uuid);
@@ -55,12 +57,17 @@ namespace crawlspace::server {
 			state.sessions.visit(
 					uuid,
 					[&](auto& entry) {
-						auto& session = entry.second.get();
-						boost::asio::post(session.get_strand(), [&] {
-							session.consume_datagram(
-									std::span(receive_buffer.data(), received),
-									sender);
-						});
+						auto session = entry.second;
+						boost::asio::post(
+								session->get_strand(),
+								[session, sender, received,
+										datagram = std::move(datagram)] {
+
+									session->consume_datagram(
+											std::span(
+													datagram->data(), received),
+											sender);
+								});
 					});
 		}
 	}
