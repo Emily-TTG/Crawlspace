@@ -15,6 +15,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/Diagnostics.cmake)
 
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
+option(CRAWLSPACE_APPLE_X86 "Enable x86-specific options on Apple targets" OFF)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 

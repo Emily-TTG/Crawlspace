@@ -152,10 +152,9 @@ done:
 
 		const std::string_view prefix(input, static_cast<std::size_t>(cursor));
 		const auto word_index = std::ranges::count_if(
-				prefix | std::views::adjacent<2>,
-				[](auto pair) {
-					const auto [ a, b ] = pair;
-					return a != ' ' && b == ' ';
+				std::views::iota(1ZU, prefix.size()),
+				[&](const std::size_t i) {
+					return prefix[i - 1] != ' ' && prefix[i] == ' ';
 				});
 
 		if(word_index == 0) {
