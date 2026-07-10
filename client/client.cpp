@@ -1,5 +1,6 @@
 #include <crawlspace/client/client.hpp>
 
+#include <crawlspace/common/async.inl>
 #include <crawlspace/common/session.inl>
 
 namespace crawlspace {
@@ -9,9 +10,11 @@ namespace crawlspace {
 namespace crawlspace::client {
 	client_session::client_session(
 			const std::shared_ptr<spdlog::logger>& logger,
+			boost::asio::thread_pool& io_pool,
 			connect_result&& connection) :
 			session(
 					logger,
+					io_pool,
 					std::move(std::get<net::reliable_transport>(connection))),
 			unreliable(std::move(
 					std::get<net::unreliable_transport>(connection))),
@@ -27,7 +30,7 @@ namespace crawlspace::client {
 	awaitable client_session::start() {
 		auto self = this->shared_from_this();
 
-		const auto endpoint = transport.get_remote_endpoint();
+		const auto endpoint = reliable.get_remote_endpoint();
 
 		if(const auto error = unreliable.bind(
 				boost::asio::ip::address_v4::any(), 0)) {
@@ -84,7 +87,7 @@ namespace crawlspace::client {
 	awaitable client_session::close() {
 		auto self = this->shared_from_this();
 
-		transport.close();
+		reliable.close();
 		unreliable.close();
 
 		datagram_active = false;
@@ -97,7 +100,7 @@ namespace crawlspace::client {
 			const std::string_view password) {
 
 		co_await coroutine::spawn_awaitable(
-				transport.get_executor(),
+				strand,
 				[&]() -> awaitable {
 					co_await begin_secure();
 					co_await send<
@@ -118,7 +121,7 @@ namespace crawlspace::client {
 
 	awaitable client_session::authorize_guest() {
 		co_await coroutine::spawn_awaitable(
-				transport.get_executor(),
+				strand,
 				[&] -> awaitable {
 					co_await begin_secure();
 					co_await send<protocol::authorize_guest, true, true>({});

@@ -1,16 +1,22 @@
 #include <crawlspace/client/client.hpp>
 
-#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/async.inl>
 #include <crawlspace/common/protocol.hpp>
 #include <crawlspace/common/log.hpp>
 
-#include <boost/asio/io_context.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 #include <boost/uuid/uuid_io.hpp>
 
 #include <spdlog/sinks/stdout_sinks.h>
 
+#include <sodium.h>
+
 int main() {
+	if(sodium_init() == -1) {
+		throw std::runtime_error("failed to initialize libsodium");
+	}
+
 	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
 			std::make_shared<spdlog::sinks::stdout_sink_mt>()
 	};
@@ -23,11 +29,11 @@ int main() {
 	const auto logger = std::make_shared<spdlog::logger>("client");
 	crawlspace::apply_logger_defaults(logger, settings);
 
-	boost::asio::io_context context{};
+	boost::asio::thread_pool io_pool{};
 
 	auto result = crawlspace::client::connect(
 			logger,
-			context,
+			io_pool,
 			"localhost",
 			crawlspace::protocol::port);
 
@@ -39,12 +45,13 @@ int main() {
 
 	const auto session = std::make_shared<crawlspace::client::client_session>(
 			logger,
+			io_pool,
 			std::move(result.value()));
 
-	crawlspace::coroutine::spawn_detached(context, session->listen());
+	crawlspace::coroutine::spawn_detached(io_pool, session->listen());
 
 	crawlspace::coroutine::spawn_detached(
-			context,
+			io_pool,
 			[&] -> crawlspace::awaitable {
 				co_await session->authorize("user", "password");
 				// co_await session->authorize_guest();
@@ -52,5 +59,5 @@ int main() {
 				co_await session->send_message("Hello, world!");
 			});
 
-	context.run();
+	io_pool.join();
 }

@@ -32,5 +32,11 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/libsodium SYSTEM)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/magic_enum SYSTEM)
 
+set(TBB_TEST OFF)
+set(TBB_STRICT OFF)
+set(TBB_INSTALL OFF)
+set(TBB_CONTROL_FLOW_GUARD ON)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/onetbb SYSTEM)
+
 set(SPDLOG_ENABLE_PCH ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spdlog SYSTEM)

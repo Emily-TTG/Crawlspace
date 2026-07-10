@@ -15,7 +15,7 @@ namespace crawlspace::client {
 	boost::outcome_v2::result<connect_result, boost::system::error_code>
 			connect(
 			const std::shared_ptr<spdlog::logger>&,
-			boost::asio::io_context&,
+			boost::asio::thread_pool&,
 			std::string_view,
 			boost::asio::ip::port_type);
 
@@ -41,6 +41,7 @@ namespace crawlspace::client {
 	public:
 		client_session(
 				const std::shared_ptr<spdlog::logger>&,
+				boost::asio::thread_pool&,
 				connect_result&&);
 
 	public:

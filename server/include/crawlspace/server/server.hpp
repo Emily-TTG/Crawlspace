@@ -11,6 +11,8 @@
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/signal_set.hpp>
 
+#include <tbb/concurrent_vector.h>
+
 namespace crawlspace::server {
 	class server_session :
 			public session<server_session, net::native_reliable_transport> {
@@ -32,8 +34,9 @@ namespace crawlspace::server {
 	public:
 		server_session(
 				const std::shared_ptr<spdlog::logger>&,
-				net::native_reliable_transport&&,
+				boost::asio::thread_pool&,
 				server_state&,
+				net::native_reliable_transport&&,
 				datagram_listener&);
 
 		server_session(const server_session&) = delete;
@@ -72,6 +75,7 @@ namespace crawlspace::server {
 		std::shared_ptr<spdlog::logger> server_logger;
 		std::shared_ptr<spdlog::logger> session_logger;
 
+		boost::asio::thread_pool& io_pool;
 		server_state& state;
 
 		boost::asio::ip::tcp::acceptor acceptor;
@@ -79,12 +83,11 @@ namespace crawlspace::server {
 
 		boost::asio::signal_set signal_set;
 
-		boost::container::stable_vector<
-				std::shared_ptr<server_session>> sessions;
+		tbb::concurrent_vector<std::shared_ptr<server_session>> sessions;
 
 	public:
 		server(
-				boost::asio::io_context&,
+				boost::asio::thread_pool&,
 				server_state&,
 				boost::asio::ip::port_type);
 

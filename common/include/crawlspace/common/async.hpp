@@ -1,40 +1,31 @@
 #pragma once
 
-#include <boost/asio/co_spawn.hpp>
-#include <boost/asio/bind_allocator.hpp>
-#include <boost/asio/detached.hpp>
-#include <boost/asio/recycling_allocator.hpp>
-#include <boost/asio/use_awaitable.hpp>
+#include <boost/asio/awaitable.hpp>
+
+#include <tbb/task_arena.h>
 
 namespace crawlspace {
 	class coroutine {
 	private:
+		template<
+				typename executor_type,
+				typename awaitable_type,
+				typename constraint_type>
 		static auto spawn(
-				auto&& executor,
-				auto&& awaitable,
-				auto&& constraint) {
-
-			return boost::asio::co_spawn(
-					std::forward<decltype(executor)>(executor),
-					std::forward<decltype(awaitable)>(awaitable),
-					boost::asio::bind_allocator(
-							boost::asio::recycling_allocator<void>{},
-							std::forward<decltype(constraint)>(constraint)));
-		}
+				executor_type&&,
+				awaitable_type&&,
+				constraint_type&&);
 
 	public:
-		static auto spawn_awaitable(auto&& executor, auto&& awaitable) {
-			return spawn(
-					std::forward<decltype(executor)>(executor),
-					std::forward<decltype(awaitable)>(awaitable),
-					boost::asio::use_awaitable);
-		}
+		template<typename executor_type, typename awaitable_type>
+		static auto spawn_awaitable(executor_type&&, awaitable_type&&);
 
-		static auto spawn_detached(auto&& executor, auto&& awaitable) {
-			return spawn(
-					std::forward<decltype(executor)>(executor),
-					std::forward<decltype(awaitable)>(awaitable),
-					boost::asio::detached);
-		}
+		template<typename executor_type, typename awaitable_type>
+		static void spawn_detached(executor_type&&, awaitable_type&&);
+
+		template<typename result, typename callable>
+		static boost::asio::awaitable<result> dispatch_arena(
+				tbb::task_arena&,
+				callable&&);
 	};
 }

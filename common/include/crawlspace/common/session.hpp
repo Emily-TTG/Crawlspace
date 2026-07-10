@@ -4,9 +4,10 @@
 #include <crawlspace/common/net.hpp>
 
 #include <boost/asio/awaitable.hpp>
+#include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
 #include <boost/asio/strand.hpp>
-#include <boost/asio/completion_condition.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 namespace crawlspace {
 	template<typename type, typename parameter>
@@ -53,18 +54,16 @@ namespace crawlspace {
 	// TODO(Emily): Boost.Pool allocation for packet read/send buffer --
 	//				mimalloc backend?
 	// TODO(Emily): ASIO `recycling_allocator` for coro frames.
-	template<
-			typename child,
-			typename reliable_transport>
+	template<typename child, typename transport>
 	class session : public std::enable_shared_from_this<child> {
 		friend child;
 
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
 
-		boost::asio::strand<boost::asio::any_io_executor> strand;
+		boost::asio::strand<boost::asio::thread_pool::executor_type> strand;
 
-		reliable_transport transport;
+		transport reliable;
 		boost::asio::streambuf buffer;
 
 		bool schedule_next;
@@ -81,7 +80,8 @@ namespace crawlspace {
 	protected:
 		session(
 				const std::shared_ptr<spdlog::logger>&,
-				reliable_transport&&);
+				boost::asio::thread_pool&,
+				transport&&);
 
 	public:
 		~session();
@@ -149,7 +149,7 @@ namespace crawlspace {
 		bool alive() const;
 
 		[[nodiscard]]
-		boost::asio::any_io_executor get_executor();
+		boost::asio::strand<boost::asio::thread_pool::executor_type> get_strand();
 
 	protected:
 		bool consume_datagram(std::span<const std::byte>);

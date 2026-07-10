@@ -3,16 +3,19 @@
 #include <crawlspace/server/world.hpp>
 
 #include <crawlspace/common/log.hpp>
-#include <crawlspace/common/state.hpp>
 
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
+
+#include <tbb/task_arena.h>
 
 namespace crawlspace::server {
 	class database;
 	class server_session;
 
-	struct server_state : state {
+	struct server_state {
+		tbb::task_arena generic_pool;
+
 		logger_config config;
 
 		std::unique_ptr<database> database;

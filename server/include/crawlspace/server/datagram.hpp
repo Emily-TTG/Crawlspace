@@ -7,6 +7,9 @@
 
 #include <crawlspace/net/transport.hpp>
 
+#include <boost/asio/strand.hpp>
+#include <boost/asio/thread_pool.hpp>
+
 #include <boost/asio/ip/udp.hpp>
 
 namespace crawlspace::server {
@@ -14,6 +17,8 @@ namespace crawlspace::server {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 		server_state& state;
+
+		boost::asio::strand<boost::asio::thread_pool::executor_type> strand;
 
 		/*
 		 * TODO(Emily): When splitting across threads for receive in the
@@ -27,7 +32,7 @@ namespace crawlspace::server {
 	public:
 		datagram_listener(
 				const std::shared_ptr<spdlog::logger>&,
-				const boost::asio::any_io_executor&,
+				boost::asio::thread_pool&,
 				boost::asio::ip::port_type,
 				server_state&);
 

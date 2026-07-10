@@ -3,38 +3,58 @@
 #include <crawlspace/server/server.hpp>
 #include <crawlspace/server/sinks.inl>
 
-#include <boost/asio/io_context.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 #include <isocline.h>
+
+#include <sodium.h>
 
 int main() {
 	ic_init(false);
 	ic_set_history(nullptr, -1);
 
+	if(sodium_init() == -1) {
+		throw std::runtime_error("failed to initialize libsodium");
+	}
+
 	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
 			std::make_shared<crawlspace::server::isocline_sink_mt>()
 	};
 
-	boost::asio::io_context io_context{};
+	constexpr std::size_t io_threads = 2;
 
-	crawlspace::server::server_state state{};
+	boost::asio::thread_pool io_pool(io_threads);
 
-	state.config = {
-			.sinks = sinks,
-			.pattern = R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)"
+	constexpr auto pattern =
+			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)";
+
+	crawlspace::server::server_state state{
+			.generic_pool = tbb::task_arena(std::max<int>(
+					std::thread::hardware_concurrency() - io_threads,
+					1)),
+
+			.config = {
+					.sinks = sinks,
+					.pattern = pattern
+			},
+
+			.database = {},
+			.loaded_worlds = {},
+			.client_worlds = {},
+			.sessions = {},
+			.uuid_generator = {}
 	};
 
 	state.database = std::make_unique<crawlspace::server::database>(
-			io_context,
+			io_pool,
 			state,
 			"crawlspace.db");
 
-	crawlspace::server::server server(io_context, state, 2424);
-
+	crawlspace::server::server server(io_pool, state, 2424);
 	server.listen();
 
-	crawlspace::server::console console(io_context, state, server);
+	crawlspace::server::console console(io_pool, state, server);
 	console.start();
 
-	io_context.run();
+	io_pool.join();
 }

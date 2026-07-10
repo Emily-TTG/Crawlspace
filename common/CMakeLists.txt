@@ -18,6 +18,7 @@ target_link_libraries(
 		glm::glm
 		sodium
 		magic_enum::magic_enum
+		TBB::tbb
 		spdlog::spdlog)
 
 set(CRAWLSPACE_COMMON_UNIX ${CMAKE_CURRENT_LIST_DIR}/platform/unix)
@@ -36,6 +37,7 @@ target_compile_definitions(
 target_sources(
 		common PUBLIC
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/hash.hpp
@@ -47,7 +49,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>)
 

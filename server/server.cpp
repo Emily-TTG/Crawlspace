@@ -2,11 +2,11 @@
 #include <crawlspace/server/database.hpp>
 #include <crawlspace/server/server.hpp>
 
-#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
 #include <crawlspace/common/session.inl>
 
-#include <boost/asio/io_context.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -18,10 +18,11 @@ namespace crawlspace {
 namespace crawlspace::server {
 	server_session::server_session(
 			const std::shared_ptr<spdlog::logger>& logger,
-			net::native_reliable_transport&& transport,
+			boost::asio::thread_pool& io_pool,
 			server_state& state,
+			net::native_reliable_transport&& transport,
 			datagram_listener& listener) :
-			session(logger, std::move(transport)),
+			session(logger, io_pool, std::move(transport)),
 			state(state),
 			listener(listener) {
 
@@ -90,7 +91,7 @@ namespace crawlspace::server {
 		SPDLOG_LOGGER_INFO(
 				logger,
 				"authorized client '{}' as '{}' (username '{}')",
-				transport.get_remote_endpoint().address().to_string(),
+				reliable.get_remote_endpoint().address().to_string(),
 				boost::uuids::to_string(uuid),
 				username);
 
@@ -128,7 +129,7 @@ namespace crawlspace::server {
 		SPDLOG_LOGGER_INFO(
 				logger,
 				"authorized guest client '{}' as '{}'",
-				transport.get_remote_endpoint().address().to_string(),
+				reliable.get_remote_endpoint().address().to_string(),
 				boost::uuids::to_string(uuid));
 
 		co_await send<protocol::authorize_response>({
@@ -164,19 +165,20 @@ namespace crawlspace::server {
 	}
 
 	server::server(
-			boost::asio::io_context& context,
+			boost::asio::thread_pool& io_pool,
 			server_state& state,
 			const boost::asio::ip::port_type port) :
 			server_logger(std::make_shared<spdlog::logger>("server")),
 			session_logger(std::make_shared<spdlog::logger>("session")),
+			io_pool(io_pool),
 			state(state),
 			acceptor(
-					context,
+					io_pool,
 					boost::asio::ip::tcp::endpoint(
 							boost::asio::ip::tcp::v4(),
 							port)),
-			listener(session_logger, context.get_executor(), port, state),
-			signal_set(context, SIGINT, SIGTERM) {
+			listener(session_logger, io_pool, port, state),
+			signal_set(io_pool, SIGINT, SIGTERM) {
 
 		apply_logger_defaults(server_logger, state.config);
 		apply_logger_defaults(session_logger, state.config);
@@ -211,15 +213,16 @@ namespace crawlspace::server {
 					else {
 						const auto session = std::make_shared<server_session>(
 								session_logger,
+								io_pool,
+								state,
 								net::native_reliable_transport(
 										session_logger, std::move(socket)),
-								state,
 								listener);
 
 						sessions.push_back(session);
 
 						coroutine::spawn_detached(
-								acceptor.get_executor(),
+								session->get_strand(),
 								session->listen());
 					}
 

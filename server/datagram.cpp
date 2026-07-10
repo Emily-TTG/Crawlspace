@@ -1,17 +1,20 @@
 #include <crawlspace/server/datagram.hpp>
 #include <crawlspace/server/server.hpp>
 
+#include <crawlspace/common/async.inl>
+
 #include <boost/uuid/uuid_io.hpp>
 
 namespace crawlspace::server {
 	datagram_listener::datagram_listener(
 			const std::shared_ptr<spdlog::logger>& logger,
-			const boost::asio::any_io_executor& executor,
+			boost::asio::thread_pool& io_pool,
 			const boost::asio::ip::port_type port,
 			server_state& state) :
 			logger(logger),
 			state(state),
-			transport(logger, executor),
+			strand(io_pool.get_executor()),
+			transport(logger, io_pool),
 			receive_buffer{} {
 
 		if(const auto error = transport.bind(
@@ -24,7 +27,9 @@ namespace crawlspace::server {
 	awaitable datagram_listener::listen() {
 		while(transport.alive()) {
 			const auto [ received, sender, error ] =
-					co_await transport.read(receive_buffer);
+					co_await coroutine::spawn_awaitable(
+							strand,
+							transport.read(receive_buffer));
 
 			if(error == boost::asio::error::operation_aborted) co_return;
 
@@ -50,9 +55,12 @@ namespace crawlspace::server {
 			state.sessions.visit(
 					uuid,
 					[&](auto& entry) {
-						entry.second.get().consume_datagram(
-								std::span(receive_buffer.data(), received),
-								sender);
+						auto& session = entry.second.get();
+						boost::asio::post(session.get_strand(), [&] {
+							session.consume_datagram(
+									std::span(receive_buffer.data(), received),
+									sender);
+						});
 					});
 		}
 	}
@@ -61,9 +69,13 @@ namespace crawlspace::server {
 			const boost::asio::ip::udp::endpoint& endpoint,
 			const std::span<const std::byte> buffer) {
 
-		if(const auto error = co_await transport.write(
-				boost::asio::const_buffer(buffer.data(), buffer.size()),
-				endpoint)) {
+		if(const auto error = co_await coroutine::spawn_awaitable(
+				strand,
+				transport.write(
+						boost::asio::const_buffer(
+								buffer.data(),
+								buffer.size()),
+						endpoint))) {
 
 			SPDLOG_LOGGER_ERROR(logger, error.message());
 		}

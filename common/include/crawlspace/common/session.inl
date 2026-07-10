@@ -22,36 +22,32 @@ namespace crawlspace {
 	static constexpr auto cryptographic_request_error =
 			"invalid cryptographic request";
 
-	static constexpr std::uint64_t udp_key_id = 1;
+	static constexpr std::uint64_t datagram_key_id = 1;
 	static constexpr std::array<
 			char,
 			crypto_kdf_CONTEXTBYTES> datagram_context_string{ "crwl-dg" };
 
-	template<typename child, typename net_transport>
-	session<child, net_transport>::session(
+	template<typename child, typename transport>
+	session<child, transport>::session(
 			const std::shared_ptr<spdlog::logger>& logger,
-			net_transport&& transport) :
+			boost::asio::thread_pool& io_pool,
+			transport&& reliable) :
 			logger(logger),
-			strand(transport.get_executor()),
-			transport(std::move(transport)),
+			strand(io_pool.get_executor()),
+			reliable(std::move(reliable)),
 			schedule_next(true),
 			secure{},
 			schedule_finish_secure(false),
 			notify_on_close(false),
 			authorized(false),
-			guest(false) {
+			guest(false) {}
 
-		if(sodium_init() == -1) {
-			throw std::runtime_error("failed to initialize libsodium");
-		}
-	}
+	template<typename child, typename transport>
+	session<child, transport>::~session() = default;
 
-	template<typename child, typename net_transport>
-	session<child, net_transport>::~session() = default;
-
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<unsigned char tag>
-	std::optional<std::size_t> session<child, net_transport>::encrypt(
+	std::optional<std::size_t> session<child, transport>::encrypt(
 			const std::span<std::byte> ciphertext,
 			const std::span<const std::byte> plaintext) {
 
@@ -76,8 +72,8 @@ namespace crawlspace {
 		return static_cast<std::size_t>(encrypted_length);
 	}
 
-	template<typename child, typename net_transport>
-	std::optional<std::size_t> session<child, net_transport>::decrypt(
+	template<typename child, typename transport>
+	std::optional<std::size_t> session<child, transport>::decrypt(
 			const std::span<std::byte> plaintext,
 			const std::span<const std::byte> ciphertext) {
 
@@ -106,10 +102,10 @@ namespace crawlspace {
 		return static_cast<std::size_t>(decrypted_length);
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
 	[[nodiscard]]
-	std::optional<type> session<child, net_transport>::get() {
+	std::optional<type> session<child, transport>::get() {
 		type result{};
 
 		if(secure.stage == secure_stage::encrypted) {
@@ -145,11 +141,10 @@ namespace crawlspace {
 		return result;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	[[nodiscard]]
 	std::optional<std::pmr::vector<std::byte>>
-			session<child, net_transport>::get_bytes(
-			const std::size_t length) {
+			session<child, transport>::get_bytes(const std::size_t length) {
 
 		std::pmr::vector<std::byte> result(length);
 
@@ -184,19 +179,17 @@ namespace crawlspace {
 		return result;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type, typename child_delayed>
 	requires has_handler<child_delayed, type>
-	awaitable session<child, net_transport>::invoke_handler(
-			const type& packet) {
-
+	awaitable session<child, transport>::invoke_handler(const type& packet) {
 		co_await static_cast<child*>(this)->handle(packet);
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type, typename child_delayed>
 	requires (!has_handler<child_delayed, type>)
-	awaitable session<child, net_transport>::invoke_handler(const type&) {
+	awaitable session<child, transport>::invoke_handler(const type&) {
 		SPDLOG_LOGGER_ERROR(
 				logger,
 				"'{}' does not allow '{}'",
@@ -206,20 +199,20 @@ namespace crawlspace {
 		co_return;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type, typename child_delayed>
 	requires has_freeform_handler<child_delayed, type>
-	awaitable session<child, net_transport>::invoke_handler(
+	awaitable session<child, transport>::invoke_handler(
 			const type& packet,
 			const std::span<const std::byte> freeform) {
 
 		co_await static_cast<child*>(this)->handle(packet, freeform);
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type, typename child_delayed>
 	requires (!has_freeform_handler<child_delayed, type>)
-	awaitable session<child, net_transport>::invoke_handler(
+	awaitable session<child, transport>::invoke_handler(
 			const type&,
 			std::span<const std::byte>) {
 
@@ -232,9 +225,9 @@ namespace crawlspace {
 		co_return;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
-	boost::asio::awaitable<bool> session<child, net_transport>::read() {
+	boost::asio::awaitable<bool> session<child, transport>::read() {
 		if constexpr(!std::is_same_v<protocol::packet_header, type> &&
 				!boost::mp11::mp_contains<
 						protocol::secure_handshake_packets,
@@ -259,7 +252,7 @@ namespace crawlspace {
 			}
 		}
 
-		if(co_await transport.read(buffer, get_transfer_size<type>())) {
+		if(co_await reliable.read(buffer, get_transfer_size<type>())) {
 			schedule_next = false;
 			co_return false;
 		}
@@ -277,7 +270,7 @@ namespace crawlspace {
 							protocol::ciphertext_overhead :
 							0);
 
-			if(co_await transport.read(
+			if(co_await reliable.read(
 					buffer,
 					boost::asio::transfer_exactly(transfer))) {
 
@@ -303,9 +296,9 @@ namespace crawlspace {
 		co_return true;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
-	bool session<child, net_transport>::check_packet_stage() {
+	bool session<child, transport>::check_packet_stage() {
 		constexpr auto type_name =
 				magic_enum::enum_name(protocol::type_from_data<type>);
 
@@ -348,9 +341,9 @@ namespace crawlspace {
 		return true;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type, bool do_encrypt, bool end_secure>
-	awaitable session<child, net_transport>::send(
+	awaitable session<child, transport>::send(
 			const type& packet,
 			const std::span<const char> freeform) {
 
@@ -436,8 +429,10 @@ namespace crawlspace {
 
 			if constexpr(has_freeform) {
 				std::ranges::copy(
-					std::as_bytes(freeform),
-					data.begin() + sizeof(protocol::packet_header) + sizeof(type));
+						std::as_bytes(freeform),
+						data.begin() +
+								sizeof(protocol::packet_header) +
+								sizeof(type));
 			}
 		}
 
@@ -448,14 +443,14 @@ namespace crawlspace {
 
 		if constexpr(end_secure) secure.stage = secure_stage::unencrypted;
 
-		const auto error = co_await transport.write(
+		const auto error = co_await reliable.write(
 				boost::asio::const_buffer(data.data(), data.size()));
 
 		if(error) SPDLOG_LOGGER_ERROR(logger, error.message());
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::begin_secure() {
+	template<typename child, typename transport>
+	awaitable session<child, transport>::begin_secure() {
 		auto self = this->shared_from_this();
 
 		if(crypto_kx_keypair(
@@ -486,11 +481,11 @@ namespace crawlspace {
 				boost::asio::use_awaitable);
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::close() {
+	template<typename child, typename transport>
+	awaitable session<child, transport>::close() {
 		auto self = this->shared_from_this();
 
-		if(!transport.alive()) co_return;
+		if(!reliable.alive()) co_return;
 
 		schedule_next = false;
 		secure.stage = secure_stage::unencrypted;
@@ -507,11 +502,11 @@ namespace crawlspace {
 			}
 		}
 
-		transport.close();
+		reliable.close();
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::listen() {
+	template<typename child, typename transport>
+	awaitable session<child, transport>::listen() {
 		auto self = this->shared_from_this();
 
 		try {
@@ -521,7 +516,7 @@ namespace crawlspace {
 					schedule_finish_secure = false;
 				}
 
-				if(co_await transport.read(
+				if(co_await reliable.read(
 						buffer,
 						get_transfer_size<protocol::packet_header>())) {
 
@@ -545,22 +540,21 @@ namespace crawlspace {
 		co_await static_cast<child*>(this)->close();
 	}
 
-	template<typename child, typename net_transport>
-	bool session<child, net_transport>::alive() const {
-		return transport.alive();
+	template<typename child, typename transport>
+	bool session<child, transport>::alive() const {
+		return reliable.alive();
 	}
 
-	template<typename child, typename net_transport>
-	boost::asio::any_io_executor session<
-			child,
-			net_transport>::get_executor() {
+	template<typename child, typename transport>
+	boost::asio::strand<boost::asio::thread_pool::executor_type>
+			session<child, transport>::get_strand() {
 
-		return transport.get_executor();
+		return strand;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	// Failure in datagram transmission is silently dropped.
-	bool session<child, net_transport>::consume_datagram(
+	bool session<child, transport>::consume_datagram(
 			const std::span<const std::byte> raw) {
 
 		if(!secure.have_datagram_key) return false;
@@ -644,10 +638,10 @@ namespace crawlspace {
 		return success;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
 	decltype(boost::asio::transfer_exactly(0))
-			session<child, net_transport>::get_transfer_size() const {
+			session<child, transport>::get_transfer_size() const {
 
 		return boost::asio::transfer_exactly(
 				sizeof(type) +
@@ -656,8 +650,8 @@ namespace crawlspace {
 						0));
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::dispatch(
+	template<typename child, typename transport>
+	awaitable session<child, transport>::dispatch(
 			const protocol::packet_header& header) {
 
 		fu2::unique_function<awaitable()> deferred;
@@ -695,13 +689,13 @@ namespace crawlspace {
 		co_await deferred();
 	}
 
-	template<typename child, typename net_transport>
-	bool session<child, net_transport>::populate_datagram_keys() {
+	template<typename child, typename transport>
+	bool session<child, transport>::populate_datagram_keys() {
 		if(!secure.have_datagram_key) {
 			if(crypto_kdf_derive_from_key(
 					secure.datagram_receive_key.data(),
 					secure.datagram_receive_key.size(),
-					udp_key_id,
+					datagram_key_id,
 					datagram_context_string.data(),
 					secure.receive_key.data()) == -1) {
 
@@ -713,7 +707,7 @@ namespace crawlspace {
 			if(crypto_kdf_derive_from_key(
 					secure.datagram_transmit_key.data(),
 					secure.datagram_transmit_key.size(),
-					udp_key_id,
+					datagram_key_id,
 					datagram_context_string.data(),
 					secure.transmit_key.data()) == -1) {
 
@@ -728,8 +722,8 @@ namespace crawlspace {
 		return true;
 	}
 
-	template<typename child, typename net_transport>
-	bool session<child, net_transport>::compute_datagram_tag(
+	template<typename child, typename transport>
+	bool session<child, transport>::compute_datagram_tag(
 			protocol::authorization_tag& out,
 			const protocol::derived_key& key,
 			const protocol::datagram_header& header,
@@ -745,10 +739,10 @@ namespace crawlspace {
 				crypto_auth_hmacsha512256_final(&state, out.data()) != -1;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
 	std::unique_ptr<std::pmr::vector<std::byte>>
-			session<child, net_transport>::make_datagram(
+			session<child, transport>::make_datagram(
 			const type& packet) {
 
 		static_assert(
@@ -796,19 +790,17 @@ namespace crawlspace {
 		return data;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
-	awaitable session<child, net_transport>::send_datagram(
-			const type& packet) {
-
+	awaitable session<child, transport>::send_datagram(const type& packet) {
 		co_await static_cast<child*>(this)->write_datagram(
 				std::span(*make_datagram(packet)));
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
 	requires has_handler<child, type>
-	void session<child, net_transport>::invoke_datagram_handler(
+	void session<child, transport>::invoke_datagram_handler(
 			const std::span<const std::byte> body) {
 
 		type extracted{};
@@ -822,10 +814,10 @@ namespace crawlspace {
 				});
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	template<typename type>
 	requires (!has_handler<child, type>)
-	void session<child, net_transport>::invoke_datagram_handler(
+	void session<child, transport>::invoke_datagram_handler(
 			const std::span<const std::byte>) {
 
 		SPDLOG_LOGGER_ERROR(
@@ -835,9 +827,9 @@ namespace crawlspace {
 				boost::typeindex::type_id_with_cvr<type>().pretty_name());
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	[[gnu::used]]
-	awaitable session<child, net_transport>::handle(
+	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_request& request) {
 
 		auto self = this->shared_from_this();
@@ -880,9 +872,9 @@ namespace crawlspace {
 		secure.stage = secure_stage::handshake;
 	}
 
-	template<typename child, typename net_transport>
+	template<typename child, typename transport>
 	[[gnu::used]]
-	awaitable session<child, net_transport>::handle(
+	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_response& response) {
 
 		auto self = this->shared_from_this();
@@ -924,8 +916,8 @@ namespace crawlspace {
 		co_await send<protocol::begin_secure_session_stream>({ header });
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::handle(
+	template<typename child, typename transport>
+	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_stream& stream) {
 
 		auto self = this->shared_from_this();
@@ -950,8 +942,8 @@ namespace crawlspace {
 		co_await send<protocol::begin_secure_session_stream_response>({});
 	}
 
-	template<typename child, typename net_transport>
-	awaitable session<child, net_transport>::handle(
+	template<typename child, typename transport>
+	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_stream_response&) {
 
 		auto self = this->shared_from_this();

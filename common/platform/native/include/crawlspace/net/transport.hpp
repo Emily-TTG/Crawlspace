@@ -4,6 +4,7 @@
 
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
@@ -46,9 +47,6 @@ namespace crawlspace::net {
 		bool alive() const;
 
 		[[nodiscard]]
-		boost::asio::any_io_executor get_executor();
-
-		[[nodiscard]]
 		boost::asio::ip::tcp::endpoint get_remote_endpoint() const;
 	};
 
@@ -69,7 +67,7 @@ namespace crawlspace::net {
 	public:
 		explicit native_unreliable_transport(
 				const std::shared_ptr<spdlog::logger>&,
-				const boost::asio::any_io_executor&);
+				boost::asio::thread_pool&);
 
 	public:
 		~native_unreliable_transport();

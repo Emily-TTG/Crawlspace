@@ -2,7 +2,7 @@
 #include <crawlspace/server/schema.hpp>
 #include <crawlspace/server/state.hpp>
 
-#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/async.inl>
 #include <crawlspace/common/secure.hpp>
 
 #include <SQLiteCpp/Statement.h>
@@ -11,12 +11,13 @@
 #include <sqlite3.h>
 
 #include <boost/asio/dispatch.hpp>
+#include <boost/asio/use_awaitable.hpp>
 
 #include <boost/uuid/uuid_io.hpp>
 
 namespace crawlspace::server {
 	database::database(
-			boost::asio::io_context& context,
+			boost::asio::thread_pool& context,
 			server_state& state,
 			const std::filesystem::path& database_file) :
 			logger(std::make_shared<spdlog::logger>("database")),
@@ -134,10 +135,10 @@ namespace crawlspace::server {
 
 		std::array<char, crypto_pwhash_STRBYTES> hashed{};
 
-		const auto hash_result = co_await coroutine::spawn_awaitable(
-				state.generic_pool.get_executor(),
-				[&] -> boost::asio::awaitable<int> {
-					co_return crypto_pwhash_str(
+		const auto hash_result = co_await coroutine::dispatch_arena<int>(
+				state.generic_pool,
+				[&] {
+					return crypto_pwhash_str(
 							hashed.data(),
 							password.c_str(),
 							password.size(),
@@ -146,10 +147,7 @@ namespace crawlspace::server {
 				});
 
 		if(hash_result == -1) {
-			SPDLOG_LOGGER_ERROR(
-					logger,
-					"failed to generate password hash");
-
+			SPDLOG_LOGGER_ERROR(logger, "failed to generate password hash");
 			co_return query_result::error;
 		}
 

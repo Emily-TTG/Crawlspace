@@ -1,9 +1,7 @@
 #pragma once
 
-#include <crawlspace/common/log.hpp>
-
 #include <boost/asio/awaitable.hpp>
-#include <boost/asio/io_context.hpp>
+#include <boost/asio/thread_pool.hpp>
 #include <boost/asio/strand.hpp>
 
 #include <boost/uuid/uuid.hpp>
@@ -35,7 +33,7 @@ namespace crawlspace::server {
 
 		server_state& state;
 
-		boost::asio::strand<boost::asio::io_context::executor_type> strand;
+		boost::asio::strand<boost::asio::thread_pool::executor_type> strand;
 
 		std::unique_ptr<SQLite::Database> sql;
 		std::unique_ptr<SQLite::Statement> lookup_user_by_name_statement;
@@ -44,7 +42,7 @@ namespace crawlspace::server {
 
 	public:
 		database(
-				boost::asio::io_context&,
+				boost::asio::thread_pool&,
 				server_state&,
 				const std::filesystem::path&);
 

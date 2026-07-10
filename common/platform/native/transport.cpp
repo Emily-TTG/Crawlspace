@@ -68,10 +68,6 @@ namespace crawlspace::net {
 		return socket.is_open();
 	}
 
-	boost::asio::any_io_executor native_reliable_transport::get_executor() {
-		return socket.get_executor();
-	}
-
 	boost::asio::ip::tcp::endpoint
 			native_reliable_transport::get_remote_endpoint() const {
 
@@ -80,9 +76,9 @@ namespace crawlspace::net {
 
 	native_unreliable_transport::native_unreliable_transport(
 			const std::shared_ptr<spdlog::logger>& logger,
-			const boost::asio::any_io_executor& executor) :
+			boost::asio::thread_pool& io_pool) :
 			logger(logger),
-			socket(executor) {}
+			socket(io_pool) {}
 
 	native_unreliable_transport::~native_unreliable_transport() = default;
 

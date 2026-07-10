@@ -5,7 +5,7 @@
 struct ic_completion_env_s;
 
 namespace boost::asio {
-	class io_context;
+	class thread_pool;
 }
 
 namespace crawlspace::server {
@@ -31,7 +31,7 @@ namespace crawlspace::server {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
-		boost::asio::io_context& io_context;
+		boost::asio::thread_pool& io_pool;
 
 		server& server;
 		server_state& state;
@@ -49,8 +49,8 @@ namespace crawlspace::server {
 
 	public:
 		console(
-				boost::asio::io_context&,
-				struct server_state&,
+				boost::asio::thread_pool&,
+				server_state&,
 				class server&);
 
 		~console();

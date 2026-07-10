@@ -3,9 +3,9 @@
 #include <crawlspace/server/state.hpp>
 #include <crawlspace/server/server.hpp>
 
-#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/async.inl>
 
-#include <boost/asio/io_context.hpp>
+#include <boost/asio/thread_pool.hpp>
 #include <boost/asio/post.hpp>
 
 #include <isocline.h>
@@ -32,11 +32,11 @@ namespace crawlspace::server {
 	}
 
 	console::console(
-			boost::asio::io_context& io_context,
+			boost::asio::thread_pool& io_pool,
 			server_state& state,
 			class server& server) :
 			logger(std::make_shared<spdlog::logger>("console")),
-			io_context(io_context),
+			io_pool(io_pool),
 			server(server),
 			state(state) {
 
@@ -74,7 +74,7 @@ namespace crawlspace::server {
 
 			if(!line_raw) {
 				boost::asio::post(
-						io_context,
+						io_pool,
 						[this] {
 							if(!should_quit.exchange(
 									true,
@@ -90,7 +90,7 @@ namespace crawlspace::server {
 			std::string_view line(line_raw);
 
 			last_processed.store(false, std::memory_order_release);
-			boost::asio::post(io_context, [this, line = std::move(line)] {
+			boost::asio::post(io_pool, [this, line = std::move(line)] {
 				dispatch(line);
 			});
 		}
@@ -204,7 +204,7 @@ done:
 		}
 
 		coroutine::spawn_detached(
-				io_context,
+				io_pool,
 				[&state = state,
 						user_id = state.uuid_generator(),
 						username = std::string(arguments[0]),
@@ -222,7 +222,7 @@ done:
 		}
 
 		coroutine::spawn_detached(
-				io_context,
+				io_pool,
 				[this, username = std::string(arguments[0])]() -> awaitable {
 					const auto lookup =
 							co_await state.database->lookup_user_by_name(

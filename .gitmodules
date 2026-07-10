@@ -57,12 +57,27 @@
 	url = https://github.com/g-truc/glm
 	shallow = true
 	ignore = dirty
+
 [submodule "common/vendor/libsodium"]
 	path = common/vendor/libsodium
 	url = https://github.com/robinlinden/libsodium-cmake
+	shallow = true
+	ignore = dirty
+
 [submodule "server/vendor/isocline"]
 	path = server/vendor/isocline
 	url = https://github.com/daanx/isocline
+	shallow = true
+	ignore = dirty
+
 [submodule "common/vendor/frozen"]
 	path = common/vendor/frozen
 	url = https://github.com/serge-sans-paille/frozen
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/onetbb"]
+	path = common/vendor/onetbb
+	url = https://github.com/uxlfoundation/onetbb
+	shallow = true
+	ignore = dirty
