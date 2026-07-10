@@ -21,15 +21,15 @@ namespace crawlspace::server {
 			net::native_reliable_transport&& transport,
 			server_state& state,
 			datagram_listener& listener) :
-					session(logger, std::move(transport)),
-					state(state),
-					listener(listener) {
+			session(logger, std::move(transport)),
+			state(state),
+			listener(listener) {
 
 		notify_on_close = true;
 	}
 
 	awaitable server_session::write_datagram(
-			const std::span<const std::byte> buffer) {
+			const std::span<const std::byte> buffer) const {
 
 		co_await listener.write(datagram_endpoint, buffer);
 	}
@@ -99,6 +99,36 @@ namespace crawlspace::server {
 		});
 	}
 
+	// TODO(Emily): Handle some abuse deterrents for guest accounts with IP
+	//              source limits for guest connections, maybe some
+	//              proof-of-work?
+	awaitable server_session::handle(const protocol::authorize_guest&) {
+		auto self = this->shared_from_this();
+
+		uuid = state.uuid_generator();
+
+		if(!state.sessions.try_emplace(uuid, std::ref(*this))) {
+			co_await send<protocol::authorize_failure>({
+					protocol::authorize_failure_reason::already_logged_in
+			});
+
+			co_await close();
+			co_return;
+		}
+
+		guest = true;
+
+		SPDLOG_LOGGER_INFO(
+				logger,
+				"authorized guest client '{}' as '{}'",
+				transport.get_remote_endpoint().address().to_string(),
+				boost::uuids::to_string(uuid));
+
+		co_await send<protocol::authorize_response>({
+				protocol::to_network_uuid(uuid)
+		});
+	}
+
 	// ReSharper disable once CppMemberFunctionMayBeConst
 	awaitable server_session::handle(
 			const protocol::client_message&,
@@ -113,7 +143,7 @@ namespace crawlspace::server {
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
-	awaitable server_session::handle(const protocol::null&) {
+	awaitable server_session::handle(const protocol::null&) { // NOLINT(*-convert-member-functions-to-static)
 		co_return;
 	}
 
@@ -190,10 +220,7 @@ namespace crawlspace::server {
 	void server::shutdown() {
 		SPDLOG_LOGGER_INFO(server_logger, "shutting down...");
 
-		boost::system::error_code error{};
-		acceptor.close(error);
-
-		if(error) {
+		if(boost::system::error_code error{}; acceptor.close(error)) {
 			SPDLOG_LOGGER_ERROR(
 					server_logger,
 					"unable to gracefully close acceptor: {}",

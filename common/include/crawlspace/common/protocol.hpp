@@ -30,6 +30,7 @@ namespace crawlspace::protocol {
 		begin_secure_session_stream_response,
 
 		authorize,
+		authorize_guest,
 		authorize_response,
 		authorize_failure,
 
@@ -80,6 +81,8 @@ namespace crawlspace::protocol {
 		freeform password;
 	};
 
+	struct [[gnu::packed]] authorize_guest {};
+
 	struct [[gnu::packed]] authorize_response {
 		network_uuid uuid;
 	};
@@ -128,6 +131,7 @@ namespace crawlspace::protocol {
 			CRAWLSPACE_PACKET_TYPE(begin_secure_session_stream_response),
 
 			CRAWLSPACE_PACKET_TYPE(authorize),
+			CRAWLSPACE_PACKET_TYPE(authorize_guest),
 			CRAWLSPACE_PACKET_TYPE(authorize_response),
 			CRAWLSPACE_PACKET_TYPE(authorize_failure),
 
@@ -150,7 +154,10 @@ namespace crawlspace::protocol {
 	using reverse_packet_types = boost::mp11::mp_transform<swap_pair, packet_types>;
 
 	template<typename data>
-	inline constexpr auto type_from_data = magic_enum::enum_cast<packet_type>(boost::mp11::mp_second<boost::mp11::mp_map_find<reverse_packet_types, data>>::value).value();
+	inline constexpr auto type_from_data = magic_enum::enum_cast<packet_type>(
+			boost::mp11::mp_second<boost::mp11::mp_map_find<
+					reverse_packet_types,
+					data>>::value).value();
 
 	using secure_handshake_packets = boost::mp11::mp_list<
 			begin_secure_session_request,
@@ -160,20 +167,48 @@ namespace crawlspace::protocol {
 
 	using secure_packets = boost::mp11::mp_list<
 			authorize,
+			authorize_guest,
 			authorize_response>;
 
 	using datagram_packets = boost::mp11::mp_list<
 			null,
 			update_entity_translation>;
 
+	using pre_authorize_packets = boost::mp11::mp_list<
+			begin_secure_session_request,
+			begin_secure_session_response,
+			begin_secure_session_stream,
+			begin_secure_session_stream_response,
+
+			authorize,
+			authorize_guest,
+			authorize_response,
+			authorize_failure,
+
+			terminate>;
+
+	using authorized_disallowed_packets = boost::mp11::mp_list<
+			authorize,
+			authorize_guest,
+			authorize_response,
+			authorize_failure>;
+
+	using guest_disallowed_packets = boost::mp11::mp_list<
+			client_message>;
+
 	template<typename type>
 	consteval bool has_freeform() {
 		bool found = false;
-		boost::pfr::for_each_field(type{}, [&found]<typename field_type>(const field_type&) {
-			if constexpr(std::is_same_v<std::remove_cvref_t<field_type>, freeform>) {
-				found = true;
-			}
-		});
+		boost::pfr::for_each_field(
+				type{},
+				[&found]<typename field_type>(const field_type&) {
+					if constexpr(std::is_same_v<
+							std::remove_cvref_t<field_type>,
+							freeform>) {
+
+						found = true;
+					}
+				});
 
 		return found;
 	}
@@ -181,11 +216,16 @@ namespace crawlspace::protocol {
 	template<typename type>
 	const freeform& freeform_of(const type& packet) {
 		const freeform* result = nullptr;
-		boost::pfr::for_each_field(packet, [&result]<typename field_type>(const field_type& field) {
-			if constexpr(std::is_same_v<std::remove_cvref_t<field_type>, freeform>) {
-				result = &field;
-			}
-		});
+		boost::pfr::for_each_field(
+				packet,
+				[&result]<typename field_type>(const field_type& field) {
+					if constexpr(std::is_same_v<
+							std::remove_cvref_t<field_type>,
+							freeform>) {
+
+						result = &field;
+					}
+				});
 
 		return *result;
 	}

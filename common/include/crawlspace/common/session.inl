@@ -37,7 +37,9 @@ namespace crawlspace {
 			schedule_next(true),
 			secure{},
 			schedule_finish_secure(false),
-			notify_on_close(false) {
+			notify_on_close(false),
+			authorized(false),
+			guest(false) {
 
 		if(sodium_init() == -1) {
 			throw std::runtime_error("failed to initialize libsodium");
@@ -298,6 +300,51 @@ namespace crawlspace {
 	}
 
 	template<typename child, typename net_transport>
+	template<typename type>
+	bool session<child, net_transport>::check_packet_stage() {
+		constexpr auto type_name =
+				magic_enum::enum_name(protocol::type_from_data<type>);
+
+		if(!authorized && !boost::mp11::mp_contains<
+				protocol::pre_authorize_packets,
+				type>::value) {
+
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"packet type '{}' not allowed pre-authorization",
+					type_name);
+
+			return false;
+		}
+
+		if(authorized && boost::mp11::mp_contains<
+				protocol::authorized_disallowed_packets,
+				type>::value) {
+
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"packet type '{}' not allowed post-authorization",
+					type_name);
+
+			return false;
+		}
+
+		if(guest && boost::mp11::mp_contains<
+			protocol::guest_disallowed_packets,
+			type>::value) {
+
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"packet type '{}' not allowed as a guest client",
+					type_name);
+
+			return false;
+		}
+
+		return true;
+	}
+
+	template<typename child, typename net_transport>
 	template<typename type, bool do_encrypt, bool end_secure>
 	awaitable session<child, net_transport>::send(
 			const type& packet,
@@ -327,6 +374,8 @@ namespace crawlspace {
 			}
 		}
 
+		if(!check_packet_stage<type>()) co_return;
+
 		constexpr std::size_t overhead = do_encrypt ?
 				protocol::ciphertext_overhead :
 				0;
@@ -338,7 +387,9 @@ namespace crawlspace {
 
 		std::pmr::vector<std::byte> data(size);
 
-		constexpr protocol::packet_header header{ protocol::type_from_data<type> };
+		constexpr protocol::packet_header header{
+				protocol::type_from_data<type>
+		};
 
 		if constexpr(do_encrypt) {
 			constexpr unsigned char tag = end_secure ?

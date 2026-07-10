@@ -17,7 +17,7 @@ int main() {
 
 	const crawlspace::logger_config settings{
 			.sinks = sinks,
-			.pattern = "\\[%Y-%m-%d %H:%M:%S.%e] \\[%n] \\[%l] \\[%@] %!(): %v"
+			.pattern = R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)"
 	};
 
 	boost::asio::io_context io_context{};

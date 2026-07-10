@@ -75,6 +75,9 @@ namespace crawlspace {
 
 		bool notify_on_close;
 
+		bool authorized;
+		bool guest;
+
 	protected:
 		session(
 				const std::shared_ptr<spdlog::logger>&,
@@ -124,6 +127,9 @@ namespace crawlspace {
 
 		template<typename type>
 		boost::asio::awaitable<bool> read();
+
+		template<typename type>
+		bool check_packet_stage();
 
 	public:
 		template<typename type, bool = false, bool = false>

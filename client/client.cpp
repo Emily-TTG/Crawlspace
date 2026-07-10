@@ -14,7 +14,12 @@ namespace crawlspace::client {
 					logger,
 					std::move(std::get<net::reliable_transport>(connection))),
 			unreliable(std::move(
-					std::get<net::unreliable_transport>(connection))){
+					std::get<net::unreliable_transport>(connection))),
+			unreliable_receive_buffer{},
+			authorized_signal(
+					strand,
+					boost::asio::steady_timer::time_point::max()),
+			datagram_active{ false } {
 
 		notify_on_close = false;
 	}
@@ -76,6 +81,17 @@ namespace crawlspace::client {
 		}
 	}
 
+	awaitable client_session::close() {
+		auto self = this->shared_from_this();
+
+		transport.close();
+		unreliable.close();
+
+		datagram_active = false;
+
+		co_await session::close();
+	}
+
 	awaitable client_session::authorize(
 			const std::string_view username,
 			const std::string_view password) {
@@ -100,19 +116,32 @@ namespace crawlspace::client {
 		co_return;
 	}
 
-	awaitable client_session::close() {
-		auto self = this->shared_from_this();
+	awaitable client_session::authorize_guest() {
+		co_await coroutine::spawn_awaitable(
+				transport.get_executor(),
+				[&] -> awaitable {
+					co_await begin_secure();
+					co_await send<protocol::authorize_guest, true, true>({});
+				});
+	}
 
-		transport.close();
-		unreliable.close();
+	awaitable client_session::await_authorized() {
+		while(!authorized) {
+			boost::system::error_code error{};
+			co_await authorized_signal.async_wait(boost::asio::redirect_error(
+					boost::asio::use_awaitable,
+					error));
+		}
+	}
 
-		datagram_active = false;
-
-		co_await session::close();
+	awaitable client_session::send_message(const std::string_view message) {
+		co_await send<protocol::client_message>(
+				{ { static_cast<protocol::freeform_extent>(message.size()) } },
+				std::span(message));
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
-	awaitable client_session::handle(const protocol::null&) {
+	awaitable client_session::handle(const protocol::null&) { // NOLINT(*-convert-member-functions-to-static)
 		co_return;
 	}
 
@@ -127,6 +156,9 @@ namespace crawlspace::client {
 				boost::uuids::to_string(uuid));
 
 		co_await start();
+
+		authorized = true;
+		authorized_signal.cancel();
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeConst

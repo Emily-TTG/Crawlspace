@@ -27,14 +27,16 @@ namespace crawlspace::client {
 		using session::handle;
 
 	private:
-		boost::uuids::uuid uuid{};
+		boost::uuids::uuid uuid;
 
 		net::unreliable_transport unreliable;
 		std::array<
 				std::byte,
-				protocol::datagram_max_size> unreliable_receive_buffer{};
+				protocol::datagram_max_size> unreliable_receive_buffer;
 
-		bool datagram_active{ false };
+		boost::asio::steady_timer authorized_signal;
+
+		bool datagram_active;
 
 	public:
 		client_session(
@@ -47,9 +49,15 @@ namespace crawlspace::client {
 
 		awaitable write_datagram(std::span<const std::byte>);
 
-		awaitable authorize(std::string_view, std::string_view);
-
 		awaitable close();
+
+	public:
+		awaitable authorize(std::string_view, std::string_view);
+		awaitable authorize_guest();
+
+		awaitable await_authorized();
+
+		awaitable send_message(std::string_view);
 
 	protected:
 		[[gnu::used]]

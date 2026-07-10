@@ -25,9 +25,9 @@ namespace crawlspace::server {
 		server_state& state;
 		datagram_listener& listener;
 
-		boost::uuids::uuid uuid{};
+		boost::uuids::uuid uuid;
 
-		boost::asio::ip::udp::endpoint datagram_endpoint{};
+		boost::asio::ip::udp::endpoint datagram_endpoint;
 
 	public:
 		server_session(
@@ -43,7 +43,7 @@ namespace crawlspace::server {
 		server_session& operator=(server_session&&) noexcept = delete;
 
 	public:
-		awaitable write_datagram(std::span<const std::byte>);
+		awaitable write_datagram(std::span<const std::byte>) const;
 
 	protected:
 		void consume_datagram(
@@ -54,6 +54,9 @@ namespace crawlspace::server {
 		awaitable handle(
 				const protocol::authorize&,
 				std::span<const std::byte>);
+
+		[[gnu::used]]
+		awaitable handle(const protocol::authorize_guest&);
 
 		[[gnu::used]]
 		awaitable handle(

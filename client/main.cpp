@@ -45,7 +45,12 @@ int main() {
 
 	crawlspace::coroutine::spawn_detached(
 			context,
-			session->authorize("user", "password"));
+			[&] -> crawlspace::awaitable {
+				co_await session->authorize("user", "password");
+				// co_await session->authorize_guest();
+				co_await session->await_authorized();
+				co_await session->send_message("Hello, world!");
+			});
 
 	context.run();
 }
