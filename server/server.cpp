@@ -97,6 +97,8 @@ namespace crawlspace::server {
 		co_await send<protocol::authorize_response>({
 				protocol::to_network_uuid(uuid)
 		});
+
+		authorized = true;
 	}
 
 	// TODO(Emily): Handle some abuse deterrents for guest accounts with IP

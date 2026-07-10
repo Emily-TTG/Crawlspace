@@ -288,11 +288,15 @@ namespace crawlspace {
 			const auto freeform = get_bytes(length);
 			if(!freeform) co_return false;
 
+			if(!check_packet_stage<type>()) co_return false;
+
 			co_await invoke_handler<type>(
 					packet.value(),
 					std::span(freeform.value()));
 		}
 		else {
+			if(!check_packet_stage<type>()) co_return false;
+
 			co_await invoke_handler<type>(packet.value());
 		}
 
@@ -671,7 +675,7 @@ namespace crawlspace {
 								"dispatching read for packet type '{}'",
 								magic_enum::enum_name(header.type));
 
-						deferred = [this]() -> awaitable {
+						deferred = [this] -> awaitable {
 							co_await this->read<data_type>();
 						};
 
