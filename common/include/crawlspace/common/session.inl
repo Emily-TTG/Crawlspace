@@ -233,7 +233,7 @@ namespace crawlspace {
 	template<typename child, typename net_transport>
 	template<typename type>
 	boost::asio::awaitable<bool> session<child, net_transport>::read() {
-		if constexpr(!std::is_same_v<protocol::header, type> &&
+		if constexpr(!std::is_same_v<protocol::packet_header, type> &&
 				!boost::mp11::mp_contains<
 						protocol::secure_handshake_packets,
 						type>::value) {
@@ -245,7 +245,7 @@ namespace crawlspace {
 			}
 		}
 
-		if constexpr(!std::is_same_v<protocol::header, type> &&
+		if constexpr(!std::is_same_v<protocol::packet_header, type> &&
 				!boost::mp11::mp_contains<
 						protocol::secure_packets,
 						type>::value) {
@@ -325,13 +325,13 @@ namespace crawlspace {
 				0;
 
 		const std::size_t size =
-				sizeof(protocol::header) + overhead +
+				sizeof(protocol::packet_header) + overhead +
 				sizeof(type) + overhead +
 				(has_freeform ? freeform.size() + overhead : 0);
 
 		std::pmr::vector<std::byte> data(size);
 
-		constexpr protocol::header header{ protocol::type_from_data<type> };
+		constexpr protocol::packet_header header{ protocol::type_from_data<type> };
 
 		if constexpr(do_encrypt) {
 			constexpr unsigned char tag = end_secure ?
@@ -370,12 +370,12 @@ namespace crawlspace {
 
 			std::ranges::copy(
 					std::as_bytes(std::span(&packet, 1)),
-					data.begin() + sizeof(protocol::header));
+					data.begin() + sizeof(protocol::packet_header));
 
 			if constexpr(has_freeform) {
 				std::ranges::copy(
 					std::as_bytes(freeform),
-					data.begin() + sizeof(protocol::header) + sizeof(type));
+					data.begin() + sizeof(protocol::packet_header) + sizeof(type));
 			}
 		}
 
@@ -445,9 +445,7 @@ namespace crawlspace {
 			}
 		}
 
-		if(const auto error = transport.close()) {
-			SPDLOG_LOGGER_ERROR(logger, error.message());
-		}
+		transport.close();
 	}
 
 	template<typename child, typename net_transport>
@@ -463,9 +461,9 @@ namespace crawlspace {
 
 				co_await transport.read(
 						buffer,
-						get_transfer_size<protocol::header>());
+						get_transfer_size<protocol::packet_header>());
 
-				const auto header = get<protocol::header>();
+				const auto header = get<protocol::packet_header>();
 				if(!header) break;
 
 				co_await dispatch(header.value());
@@ -595,7 +593,7 @@ namespace crawlspace {
 
 	template<typename child, typename net_transport>
 	awaitable session<child, net_transport>::dispatch(
-			const protocol::header& header) {
+			const protocol::packet_header& header) {
 
 		fu2::unique_function<awaitable()> deferred;
 		bool found = false;
@@ -684,7 +682,8 @@ namespace crawlspace {
 
 	template<typename child, typename net_transport>
 	template<typename type>
-	std::unique_ptr<std::pmr::vector<std::byte>> session<child, net_transport>::make_datagram(
+	std::unique_ptr<std::pmr::vector<std::byte>>
+			session<child, net_transport>::make_datagram(
 			const type& packet) {
 
 		static_assert(
@@ -734,8 +733,11 @@ namespace crawlspace {
 
 	template<typename child, typename net_transport>
 	template<typename type>
-	awaitable session<child, net_transport>::send_datagram(const type& packet) {
-		co_await transport->send_datagram(make_datagram(packet));
+	awaitable session<child, net_transport>::send_datagram(
+			const type& packet) {
+
+		co_await static_cast<child*>(this)->write_datagram(
+				std::span(*make_datagram(packet)));
 	}
 
 	template<typename child, typename net_transport>

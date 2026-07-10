@@ -54,14 +54,14 @@ namespace crawlspace::protocol {
 		/* char data[]; */
 	};
 
-	struct [[gnu::packed]] header {
+	struct [[gnu::packed]] packet_header {
 		packet_type type;
 	};
 
 	struct [[gnu::packed]] datagram_header {
 		network_uuid uuid;
 		std::uint64_t sequence;
-		header header;
+		packet_header header;
 		/* char data[]; */
 		/* datagram_footer footer; */
 	};

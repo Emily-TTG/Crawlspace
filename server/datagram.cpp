@@ -1,38 +1,30 @@
 #include <crawlspace/server/datagram.hpp>
 #include <crawlspace/server/server.hpp>
 
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/redirect_error.hpp>
-#include <boost/asio/use_awaitable.hpp>
-
 #include <boost/uuid/uuid_io.hpp>
 
 namespace crawlspace::server {
 	datagram_listener::datagram_listener(
 			const std::shared_ptr<spdlog::logger>& logger,
-			boost::asio::io_context& context,
+			const boost::asio::any_io_executor& executor,
 			const std::uint16_t port,
 			server_state& state) :
 			logger(logger),
 			state(state),
-			socket(
-					context,
-					boost::asio::ip::udp::endpoint(
-							boost::asio::ip::udp::v4(),
-							port)),
-			receive_buffer{} {}
+			transport(logger, executor),
+			receive_buffer{} {
+
+		if(const auto error = transport.bind(
+				boost::asio::ip::address_v4::any(), port)) {
+
+			throw boost::system::system_error(error);
+		}
+	}
 
 	awaitable datagram_listener::listen() {
-		while(socket.is_open()) {
-			boost::system::error_code error{};
-
-			const std::size_t bytes_received =
-					co_await socket.async_receive_from(
-							boost::asio::buffer(receive_buffer),
-							sender_endpoint,
-							boost::asio::redirect_error(
-									boost::asio::use_awaitable,
-									error));
+		while(transport.alive()) {
+			const auto [ received, sender, error ] =
+					co_await transport.read(receive_buffer);
 
 			if(error == boost::asio::error::operation_aborted) co_return;
 
@@ -41,7 +33,7 @@ namespace crawlspace::server {
 				continue;
 			}
 
-			if(bytes_received <
+			if(received <
 					sizeof(protocol::datagram_header) +
 					sizeof(protocol::datagram_footer)) {
 
@@ -49,44 +41,35 @@ namespace crawlspace::server {
 			}
 
 			const auto* header =
-					reinterpret_cast<
-							const protocol::datagram_header*>(
-									receive_buffer.data());
+					reinterpret_cast<const protocol::datagram_header*>(
+							receive_buffer.data());
 
 			const boost::uuids::uuid uuid =
 					protocol::from_network_uuid(header->uuid);
-
-			const auto endpoint = sender_endpoint;
 
 			state.sessions.visit(
 					uuid,
 					[&](auto& entry) {
 						entry.second.get().consume_datagram(
-								std::span(
-										receive_buffer.data(),
-										bytes_received),
-								endpoint);
+								std::span(receive_buffer.data(), received),
+								sender);
 					});
 		}
 	}
 
-	awaitable datagram_listener::send_to(
+	awaitable datagram_listener::write(
 			const boost::asio::ip::udp::endpoint& endpoint,
-			// ReSharper disable once CppParameterMayBeConst
-			std::unique_ptr<std::pmr::vector<std::byte>> buffer) {
+			const std::span<const std::byte> buffer) {
 
-		boost::system::error_code error{};
-		co_await socket.async_send_to(
-				boost::asio::const_buffer(buffer->data(), buffer->size()),
-				endpoint,
-				boost::asio::redirect_error(
-						boost::asio::use_awaitable,
-						error));
+		if(const auto error = co_await transport.write(
+				boost::asio::const_buffer(buffer.data(), buffer.size()),
+				endpoint)) {
 
-		if(error) SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, error.message());
+		}
 	}
 
 	void datagram_listener::close() {
-		socket.close();
+		transport.close();
 	}
 }

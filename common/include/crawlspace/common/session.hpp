@@ -53,7 +53,9 @@ namespace crawlspace {
 	// TODO(Emily): Boost.Pool allocation for packet read/send buffer --
 	//				mimalloc backend?
 	// TODO(Emily): ASIO `recycling_allocator` for coro frames.
-	template<typename child, typename net_transport>
+	template<
+			typename child,
+			typename reliable_transport>
 	class session : public std::enable_shared_from_this<child> {
 		friend child;
 
@@ -62,7 +64,7 @@ namespace crawlspace {
 
 		boost::asio::strand<boost::asio::any_io_executor> strand;
 
-		net_transport transport;
+		reliable_transport transport;
 		boost::asio::streambuf buffer;
 
 		bool schedule_next;
@@ -76,7 +78,7 @@ namespace crawlspace {
 	protected:
 		session(
 				const std::shared_ptr<spdlog::logger>&,
-				net_transport&&);
+				reliable_transport&&);
 
 	public:
 		~session();
@@ -150,7 +152,7 @@ namespace crawlspace {
 		template<typename type>
 		decltype(boost::asio::transfer_exactly(0)) get_transfer_size() const;
 
-		awaitable dispatch(const protocol::header&);
+		awaitable dispatch(const protocol::packet_header&);
 
 		bool populate_datagram_keys();
 

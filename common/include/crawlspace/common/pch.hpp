@@ -1,5 +1,9 @@
 #pragma once
 
+#if defined(__GNUC__) && !defined(__clang__)
+# error "GCC is not currently supported"
+#endif
+
 #include <atomic>
 #include <array>
 #include <bit>
@@ -19,6 +23,7 @@
 #include <tuple>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <cerrno>

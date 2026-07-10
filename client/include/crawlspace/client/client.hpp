@@ -5,49 +5,56 @@
 #include <crawlspace/net/transport.hpp>
 
 #include <boost/asio/awaitable.hpp>
-#include <boost/asio/ip/udp.hpp>
 
 namespace crawlspace::client {
+	using connect_result = std::pair<
+			net::reliable_transport,
+			net::unreliable_transport>;
+
 	[[nodiscard]]
-	boost::outcome_v2::result<
-			net::transport,
-			boost::system::error_code> connect(
+	boost::outcome_v2::result<connect_result, boost::system::error_code>
+			connect(
+			const std::shared_ptr<spdlog::logger>&,
 			boost::asio::io_context&,
 			std::string_view,
 			std::uint16_t);
 
-	class client_session : public session<client_session, net::transport> {
+	class client_session :
+			public session<client_session, net::reliable_transport> {
+
 		friend session;
 
 		using session::handle;
-		using session::send_datagram;
 
 	private:
 		boost::uuids::uuid uuid{};
 
-		boost::asio::ip::udp::socket datagram_socket;
-		boost::asio::ip::udp::endpoint server_datagram_endpoint{};
-		boost::asio::ip::udp::endpoint sender_datagram_endpoint{};
+		net::unreliable_transport unreliable;
 		std::array<
 				std::byte,
-				protocol::datagram_max_size> datagram_receive_buffer{};
+				protocol::datagram_max_size> unreliable_receive_buffer{};
 
 		bool datagram_active{ false };
 
 	public:
 		client_session(
 				const std::shared_ptr<spdlog::logger>&,
-				net::transport&&);
+				connect_result&&);
 
 	public:
 		awaitable start();
 		awaitable listen_datagram();
+
+		awaitable write_datagram(std::span<const std::byte>);
 
 		awaitable authorize(std::string_view, std::string_view);
 
 		awaitable close();
 
 	protected:
+		[[gnu::used]]
+		awaitable handle(const protocol::null&);
+
 		[[gnu::used]]
 		awaitable handle(const protocol::authorize_response&);
 
@@ -60,5 +67,7 @@ namespace crawlspace::client {
 }
 
 namespace crawlspace {
-	extern template class session<client::client_session, net::transport>;
+	extern template class session<
+			client::client_session,
+			net::reliable_transport>;
 }

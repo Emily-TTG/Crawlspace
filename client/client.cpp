@@ -2,17 +2,15 @@
 
 #include <crawlspace/common/session.inl>
 
-#include <boost/asio.hpp>
-
-#include <boost/asio/redirect_error.hpp>
-#include <boost/asio/use_awaitable.hpp>
+#include <boost/asio/connect.hpp>
 
 namespace crawlspace {
-	template class session<client::client_session, net::transport>;
+	template class session<client::client_session, net::reliable_transport>;
 }
 
 namespace crawlspace::client {
-	boost::outcome_v2::result<net::transport> connect(
+	boost::outcome_v2::result<connect_result> connect(
+			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::io_context& context,
 			const std::string_view address,
 			const std::uint16_t port) {
@@ -31,47 +29,37 @@ namespace crawlspace::client {
 		boost::asio::connect(socket, resolved, error);
 		if(error) return error;
 
-		return net::transport(std::move(socket));
+		return connect_result{
+				net::reliable_transport(logger, std::move(socket)),
+				net::unreliable_transport(logger, socket.get_executor())
+		};
 	}
 
 	client_session::client_session(
 			const std::shared_ptr<spdlog::logger>& logger,
-			net::transport&& transport) :
-			session(logger, std::move(transport)),
-			datagram_socket(get_executor()) {
+			connect_result&& connection) :
+			session(
+					logger,
+					std::move(std::get<net::reliable_transport>(connection))),
+			unreliable(std::move(
+					std::get<net::unreliable_transport>(connection))){
 
 		notify_on_close = false;
-	}
-
-	awaitable client_session::send_datagram(
-		// ReSharper disable once CppParameterMayBeConst
-		std::unique_ptr<std::pmr::vector<std::byte>> buffer) {
-
-		auto self = this->shared_from_this();
-
-		boost::system::error_code error{};
-		co_await datagram_socket.async_send_to(
-				boost::asio::const_buffer(buffer->data(), buffer->size()),
-				server_datagram_endpoint,
-				boost::asio::redirect_error(
-						boost::asio::use_awaitable,
-						error));
-
-		if(error) SPDLOG_LOGGER_ERROR(logger, error.message());
 	}
 
 	awaitable client_session::start() {
 		auto self = this->shared_from_this();
 
-		const auto remote = transport.get_remote_endpoint();
-		server_datagram_endpoint = boost::asio::ip::udp::endpoint(
-				remote.address(),
-				remote.port());
+		const auto endpoint = transport.get_remote_endpoint();
 
-		datagram_socket.open(boost::asio::ip::udp::v4());
-		datagram_socket.bind(boost::asio::ip::udp::endpoint(
-				boost::asio::ip::udp::v4(),
-				0));
+		if(const auto error = unreliable.bind(
+				boost::asio::ip::address_v4::any(), 0)) {
+
+			SPDLOG_LOGGER_ERROR(logger, error.message());
+			co_return;
+		}
+
+		unreliable.set_default_remote(endpoint.address(), endpoint.port());
 
 		datagram_active = true;
 
@@ -88,26 +76,31 @@ namespace crawlspace::client {
 		auto self = this->shared_from_this();
 
 		while(datagram_active) {
-			boost::system::error_code error{};
+			const auto [ received, sender, error ] = co_await unreliable.read(
+					std::span(unreliable_receive_buffer));
 
-			const std::size_t bytes_received =
-					co_await datagram_socket.async_receive_from(
-							boost::asio::buffer(datagram_receive_buffer),
-							sender_datagram_endpoint,
-							boost::asio::redirect_error(
-									boost::asio::use_awaitable,
-									error));
+			if(error) {
+				if(error == boost::asio::error::operation_aborted) co_return;
 
-			if(error == boost::asio::error::operation_aborted) co_return;
-
-			if(!error &&
-					bytes_received > 0 &&
-					sender_datagram_endpoint == server_datagram_endpoint) {
-
-				consume_datagram(std::span(
-						datagram_receive_buffer.data(),
-						bytes_received));
+				SPDLOG_LOGGER_ERROR(logger, error.message());
+				continue;
 			}
+
+			if(received > 0) {
+				consume_datagram(std::span(
+						unreliable_receive_buffer.data(),
+						received));
+			}
+		}
+	}
+
+	awaitable client_session::write_datagram(
+			const std::span<const std::byte> buffer) {
+
+		if(const auto error = co_await unreliable.write(
+				boost::asio::const_buffer(buffer.data(), buffer.size()))) {
+
+			SPDLOG_LOGGER_ERROR(logger, error.message());
 		}
 	}
 
@@ -138,12 +131,16 @@ namespace crawlspace::client {
 	awaitable client_session::close() {
 		auto self = this->shared_from_this();
 
+		transport.close();
+
 		datagram_active = false;
 
-		boost::system::error_code error{};
-		datagram_socket.cancel(error);
-
 		co_await session::close();
+	}
+
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	awaitable client_session::handle(const protocol::null&) {
+		co_return;
 	}
 
 	awaitable client_session::handle(
@@ -159,6 +156,7 @@ namespace crawlspace::client {
 		co_await start();
 	}
 
+	// ReSharper disable once CppMemberFunctionMayBeConst
 	awaitable client_session::handle(
 			const protocol::authorize_failure& failure) {
 

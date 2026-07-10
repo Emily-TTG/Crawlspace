@@ -26,6 +26,7 @@ int main() {
 	boost::asio::io_context context{};
 
 	auto result = crawlspace::client::connect(
+			logger,
 			context,
 			"localhost",
 			crawlspace::protocol::port);

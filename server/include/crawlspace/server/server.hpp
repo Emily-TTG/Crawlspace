@@ -8,18 +8,17 @@
 
 #include <crawlspace/net/transport.hpp>
 
-#include <boost/asio/awaitable.hpp>
+#include <boost/asio/ip/udp.hpp>
 #include <boost/asio/signal_set.hpp>
 
 namespace crawlspace::server {
 	class server_session :
-			public session<server_session, net::native_transport> {
+			public session<server_session, net::native_reliable_transport> {
 
 		friend session;
 		friend datagram_listener;
 
 		using session::handle;
-		using session::send_datagram;
 		using session::consume_datagram;
 
 	private:
@@ -33,7 +32,7 @@ namespace crawlspace::server {
 	public:
 		server_session(
 				const std::shared_ptr<spdlog::logger>&,
-				net::native_transport&&,
+				net::native_reliable_transport&&,
 				server_state&,
 				datagram_listener&);
 
@@ -42,6 +41,9 @@ namespace crawlspace::server {
 
 		server_session(server_session&&) noexcept = delete;
 		server_session& operator=(server_session&&) noexcept = delete;
+
+	public:
+		awaitable write_datagram(std::span<const std::byte>);
 
 	protected:
 		void consume_datagram(
@@ -105,5 +107,5 @@ namespace crawlspace::server {
 namespace crawlspace {
 	extern template class session<
 			server::server_session,
-			net::native_transport>;
+			net::native_reliable_transport>;
 }

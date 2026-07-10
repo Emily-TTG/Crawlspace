@@ -6,23 +6,29 @@
 #include <boost/asio/streambuf.hpp>
 
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/ip/udp.hpp>
 
 namespace crawlspace::net {
-	class native_transport {
+	class native_reliable_transport {
 	private:
+		std::shared_ptr<spdlog::logger> logger;
+
 		boost::asio::ip::tcp::socket socket;
 
 	public:
-		explicit native_transport(boost::asio::ip::tcp::socket&&);
+		explicit native_reliable_transport(
+				const std::shared_ptr<spdlog::logger>&,
+				boost::asio::ip::tcp::socket&&);
 
 	public:
-		~native_transport();
+		~native_reliable_transport();
 
-		native_transport(const native_transport&) = delete;
-		native_transport& operator=(const native_transport&) noexcept = delete;
+		native_reliable_transport(const native_reliable_transport&) = delete;
+		native_reliable_transport& operator=(
+				const native_reliable_transport&) noexcept = delete;
 
-		native_transport(native_transport&&) noexcept;
-		native_transport& operator=(native_transport&&) noexcept;
+		native_reliable_transport(native_reliable_transport&&) noexcept;
+		native_reliable_transport& operator=(native_reliable_transport&&) noexcept;
 
 	public:
 		[[nodiscard]]
@@ -34,8 +40,7 @@ namespace crawlspace::net {
 		boost::asio::awaitable<boost::system::error_code> write(
 				const boost::asio::const_buffer&);
 
-		[[nodiscard]]
-		boost::system::error_code close();
+		void close();
 
 		[[nodiscard]]
 		bool alive() const;
@@ -47,5 +52,65 @@ namespace crawlspace::net {
 		boost::asio::ip::tcp::endpoint get_remote_endpoint() const;
 	};
 
-	using transport = native_transport;
+	class native_unreliable_transport {
+	public:
+		struct read_result {
+			std::size_t received;
+			boost::asio::ip::udp::endpoint sender;
+			boost::system::error_code error;
+		};
+
+	private:
+		std::shared_ptr<spdlog::logger> logger;
+
+		boost::asio::ip::udp::socket socket;
+		boost::asio::ip::udp::endpoint default_remote{};
+
+	public:
+		explicit native_unreliable_transport(
+				const std::shared_ptr<spdlog::logger>&,
+				const boost::asio::any_io_executor&);
+
+	public:
+		~native_unreliable_transport();
+
+		native_unreliable_transport(
+				const native_unreliable_transport&) = delete;
+
+		native_unreliable_transport& operator=(
+				const native_unreliable_transport&) noexcept = delete;
+
+		native_unreliable_transport(native_unreliable_transport&&) noexcept;
+		native_unreliable_transport& operator=(
+				native_unreliable_transport&&) noexcept;
+
+	public:
+		[[nodiscard]]
+		boost::asio::awaitable<read_result> read(std::span<std::byte>);
+
+		[[nodiscard]]
+		boost::asio::awaitable<boost::system::error_code> write(
+				const boost::asio::const_buffer&,
+				const boost::asio::ip::udp::endpoint&);
+
+		[[nodiscard]]
+		boost::asio::awaitable<boost::system::error_code> write(
+				const boost::asio::const_buffer&);
+
+		boost::system::error_code bind(
+				const boost::asio::ip::address&,
+				boost::asio::ip::port_type);
+
+		void set_default_remote(
+				const boost::asio::ip::address&,
+				boost::asio::ip::port_type);
+
+		void close();
+
+		[[nodiscard]]
+		bool alive() const;
+	};
+
+	using reliable_transport = native_reliable_transport;
+	using unreliable_transport = native_unreliable_transport;
 }

@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.30)
 
 project(Crawlspace C CXX)
 
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 cmake_policy(SET CMP0077 NEW)
 
@@ -26,6 +28,8 @@ function(default_options TARGET)
 				${TARGET} PRIVATE
 				"$<$<CXX_COMPILER_ID:Clang>:-ftime-trace>")
 	endif()
+
+	set_target_properties(${TARGET} PROPERTIES FOLDER Crawlspace)
 endfunction()
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/common)

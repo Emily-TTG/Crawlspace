@@ -1,10 +1,10 @@
 #pragma once
 
 namespace crawlspace {
-	using sinks = std::span<std::shared_ptr<spdlog::sinks::sink>>;
+	using logger_sinks = std::span<std::shared_ptr<spdlog::sinks::sink>>;
 
 	struct logger_config {
-		sinks sinks;
+		logger_sinks sinks;
 		std::string_view pattern;
 	};
 

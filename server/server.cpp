@@ -12,13 +12,13 @@
 #include <boost/uuid/uuid_io.hpp>
 
 namespace crawlspace {
-	template class session<server::server_session, net::native_transport>;
+	template class session<server::server_session, net::native_reliable_transport>;
 }
 
 namespace crawlspace::server {
 	server_session::server_session(
 			const std::shared_ptr<spdlog::logger>& logger,
-			net::native_transport&& transport,
+			net::native_reliable_transport&& transport,
 			server_state& state,
 			datagram_listener& listener) :
 					session(logger, std::move(transport)),
@@ -28,17 +28,17 @@ namespace crawlspace::server {
 		notify_on_close = true;
 	}
 
+	awaitable server_session::write_datagram(
+			const std::span<const std::byte> buffer) {
+
+		co_await listener.write(datagram_endpoint, buffer);
+	}
+
 	void server_session::consume_datagram(
 			const std::span<const std::byte> raw,
 			const boost::asio::ip::udp::endpoint& endpoint) {
 
-		if(consume_datagram(raw)) datagram_endpoint = endpoint;
-	}
-
-	awaitable server_session::send_datagram(
-			std::unique_ptr<std::pmr::vector<std::byte>> buffer) const {
-
-		co_await listener.send_to(datagram_endpoint, std::move(buffer));
+		if(session::consume_datagram(raw)) datagram_endpoint = endpoint;
 	}
 
 	awaitable server_session::handle(
@@ -130,7 +130,7 @@ namespace crawlspace::server {
 					boost::asio::ip::tcp::endpoint(
 							boost::asio::ip::tcp::v4(),
 							port)),
-			listener(session_logger, context, port, state),
+			listener(session_logger, context.get_executor(), port, state),
 			signal_set(context, SIGINT, SIGTERM) {
 
 		apply_logger_defaults(server_logger, config);
@@ -166,7 +166,8 @@ namespace crawlspace::server {
 					else {
 						const auto session = std::make_shared<server_session>(
 								session_logger,
-								net::native_transport(std::move(socket)),
+								net::native_reliable_transport(
+										session_logger, std::move(socket)),
 								state,
 								listener);
 
