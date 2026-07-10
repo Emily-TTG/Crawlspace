@@ -23,8 +23,8 @@ namespace crawlspace::server {
 			ic_completion_env_s* completion,
 			const char* word) {
 
-		const auto self = static_cast<console*>(ic_completion_arg(completion));
-		self->word_completer(completion, word);
+		// const auto self = static_cast<console*>(ic_completion_arg(completion));
+		word_completer(completion, word);
 	}
 
 	void console::stop() {
@@ -46,7 +46,11 @@ namespace crawlspace::server {
 		should_quit.store(false, std::memory_order_release);
 	}
 
-	console::~console() = default;
+	console::~console() {
+		should_quit.store(true, std::memory_order_release);
+		stop();
+		if(thread.joinable()) thread.detach();
+	}
 
 	bool console::prompt() const {
 		const auto result = get_unbuffered_char();
@@ -145,7 +149,7 @@ done:
 
 	void console::word_completer(
 			ic_completion_env_s* completion,
-			const char* word) const {
+			const char* word) {
 
 		const long cursor = completion->cursor;
 		const char* input = completion->input;

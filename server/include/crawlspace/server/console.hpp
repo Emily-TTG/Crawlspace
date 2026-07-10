@@ -78,7 +78,7 @@ namespace crawlspace::server {
 		void read();
 		void dispatch(std::string_view);
 
-		void word_completer(ic_completion_env_s*, const char*) const;
+		static void word_completer(ic_completion_env_s*, const char*);
 
 		bool verify_arguments(
 				std::initializer_list<std::string_view>,
