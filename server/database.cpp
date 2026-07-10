@@ -16,15 +16,14 @@
 
 namespace crawlspace::server {
 	database::database(
-			const std::filesystem::path& database_file,
-			server_state& state,
 			boost::asio::io_context& context,
-			const logger_config& config) :
+			server_state& state,
+			const std::filesystem::path& database_file) :
 			logger(std::make_shared<spdlog::logger>("database")),
 			state(state),
 			strand(context.get_executor()) {
 
-		apply_logger_defaults(logger, config);
+		apply_logger_defaults(logger, state.config);
 
 		try {
 			sql = std::make_unique<SQLite::Database>(

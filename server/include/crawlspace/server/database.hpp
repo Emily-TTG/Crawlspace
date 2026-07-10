@@ -44,10 +44,9 @@ namespace crawlspace::server {
 
 	public:
 		database(
-				const std::filesystem::path&,
-				server_state&,
 				boost::asio::io_context&,
-				const logger_config&);
+				server_state&,
+				const std::filesystem::path&);
 
 		~database();
 

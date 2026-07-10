@@ -15,30 +15,25 @@ int main() {
 			std::make_shared<crawlspace::server::isocline_sink_mt>()
 	};
 
-	const crawlspace::logger_config settings{
-			.sinks = sinks,
-			.pattern = R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)"
-	};
-
 	boost::asio::io_context io_context{};
 
 	crawlspace::server::server_state state{};
 
-	state.database = std::make_unique<crawlspace::server::database>(
-			"crawlspace.db",
-			state,
-			io_context,
-			settings);
+	state.config = {
+			.sinks = sinks,
+			.pattern = R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)"
+	};
 
-	crawlspace::server::server server(
+	state.database = std::make_unique<crawlspace::server::database>(
 			io_context,
-			2424,
 			state,
-			settings);
+			"crawlspace.db");
+
+	crawlspace::server::server server(io_context, state, 2424);
 
 	server.listen();
 
-	crawlspace::server::console console(io_context, server, state, settings);
+	crawlspace::server::console console(io_context, state, server);
 	console.start();
 
 	io_context.run();

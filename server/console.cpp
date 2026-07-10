@@ -33,15 +33,14 @@ namespace crawlspace::server {
 
 	console::console(
 			boost::asio::io_context& io_context,
-			class server& server,
 			server_state& state,
-			const logger_config& config) :
+			class server& server) :
 			logger(std::make_shared<spdlog::logger>("console")),
 			io_context(io_context),
 			server(server),
 			state(state) {
 
-		apply_logger_defaults(logger, config);
+		apply_logger_defaults(logger, state.config);
 
 		last_processed.store(true, std::memory_order_release);
 		should_quit.store(false, std::memory_order_release);

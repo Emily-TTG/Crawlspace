@@ -2,6 +2,7 @@
 
 #include <crawlspace/server/world.hpp>
 
+#include <crawlspace/common/log.hpp>
 #include <crawlspace/common/state.hpp>
 
 #include <boost/uuid/uuid.hpp>
@@ -12,6 +13,8 @@ namespace crawlspace::server {
 	class server_session;
 
 	struct server_state : state {
+		logger_config config;
+
 		std::unique_ptr<database> database;
 
 		boost::container::stable_vector<world> loaded_worlds;

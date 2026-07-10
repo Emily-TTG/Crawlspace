@@ -50,9 +50,8 @@ namespace crawlspace::server {
 	public:
 		console(
 				boost::asio::io_context&,
-				class server&,
 				struct server_state&,
-				const logger_config&);
+				class server&);
 
 		~console();
 

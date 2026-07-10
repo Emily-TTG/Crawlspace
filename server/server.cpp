@@ -99,6 +99,13 @@ namespace crawlspace::server {
 		});
 
 		authorized = true;
+
+		logger = std::make_shared<spdlog::logger>(std::format(
+				"session({}{{{}}})",
+				username,
+				boost::uuids::to_string(uuid)));
+
+		apply_logger_defaults(logger, state.config);
 	}
 
 	// TODO(Emily): Handle some abuse deterrents for guest accounts with IP
@@ -118,8 +125,6 @@ namespace crawlspace::server {
 			co_return;
 		}
 
-		guest = true;
-
 		SPDLOG_LOGGER_INFO(
 				logger,
 				"authorized guest client '{}' as '{}'",
@@ -129,6 +134,15 @@ namespace crawlspace::server {
 		co_await send<protocol::authorize_response>({
 				protocol::to_network_uuid(uuid)
 		});
+
+		guest = true;
+		authorized = true;
+
+		logger = std::make_shared<spdlog::logger>(std::format(
+				"session(\\[guest]{{{}}})",
+				boost::uuids::to_string(uuid)));
+
+		apply_logger_defaults(logger, state.config);
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeConst
@@ -151,9 +165,8 @@ namespace crawlspace::server {
 
 	server::server(
 			boost::asio::io_context& context,
-			const boost::asio::ip::port_type port,
 			server_state& state,
-			const logger_config& config) :
+			const boost::asio::ip::port_type port) :
 			server_logger(std::make_shared<spdlog::logger>("server")),
 			session_logger(std::make_shared<spdlog::logger>("session")),
 			state(state),
@@ -165,8 +178,8 @@ namespace crawlspace::server {
 			listener(session_logger, context.get_executor(), port, state),
 			signal_set(context, SIGINT, SIGTERM) {
 
-		apply_logger_defaults(server_logger, config);
-		apply_logger_defaults(session_logger, config);
+		apply_logger_defaults(server_logger, state.config);
+		apply_logger_defaults(session_logger, state.config);
 
 		signal_set.async_wait([&](
 				const boost::system::error_code& error,
