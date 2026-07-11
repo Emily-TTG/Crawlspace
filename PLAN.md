@@ -102,27 +102,6 @@ player connection is put in a "joining state" alongside any other new
 clients, then all waiting are notified when the load is finished. While server
 is populating they can be preloading visual assets.
 
-#### One-Machine Scaling
-
-Current one machine, single-threaded, one `io_context` model:
-- One thread does TCP accept, UDP recv/send, libsodium AEAD verify on every
-datagram, and (eventually) simulation ticks. SQLite auth/persistence on the
-same thread.
-- Network-bound @ ~150k UDP pkts/s before AEAD verify alone (~1us each)
-eats a meaningful slice. Few hundred concurrent users before the io thread
-saturates on packet I/O + crypto, before any sim cost.
-- Simulation @ 30Hz Jolt with ~64 dynamic bodies, modest contact pairs,
-~1-2ms/tick.
-- One core would comfortably run up to ~10 busy worlds or a few dozen
-near-idle.
-
-One machine, multithreaded:
-- 16-32 core box, ~100 idle worlds/core or ~5-10 busy worlds/core. ~10-25k
-concurrent users across a few hundred to ~1k live instances is plausible before
-needing a second machine.
-- SQLite stops being fine somewhere in that range (write throughput, fsync,
-no replication).
-
 #### Distributed Scaling
 
 - World URLs **are** an instance from a UX perspective -- if you visit a URL

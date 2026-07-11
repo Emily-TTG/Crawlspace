@@ -64,11 +64,16 @@ namespace crawlspace::server {
 			co_return;
 		}
 
-		if(crypto_pwhash_str_verify(
-				lookup.assume_value().password_hash.c_str(),
-				reinterpret_cast<const char*>(password.data()),
-				password.size()) == -1) {
+		const auto verify_result = co_await coroutine::dispatch_arena<int>(
+				state.generic_pool,
+				[&] {
+					return crypto_pwhash_str_verify(
+							lookup.assume_value().password_hash.c_str(),
+							reinterpret_cast<const char*>(password.data()),
+							password.size());
+				});
 
+		if(verify_result == -1) {
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::invalid_credentials
 			});

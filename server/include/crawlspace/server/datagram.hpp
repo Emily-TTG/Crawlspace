@@ -26,6 +26,9 @@ namespace crawlspace::server {
 		server_state& state;
 
 		std::vector<std::unique_ptr<net::native_unreliable_transport>> sockets;
+		// TODO(Emily): Give all read strands their own endpoint->session cache
+		//              fetched from `state.sessions` on new endpoint. Reduces
+		//              contention on main session store.
 		std::vector<std::unique_ptr<strand_type>> read_strands;
 		std::vector<std::unique_ptr<strand_type>> write_strands;
 		std::vector<shard> shards;

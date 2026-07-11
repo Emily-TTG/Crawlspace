@@ -21,7 +21,9 @@ int main() {
 			std::make_shared<crawlspace::server::isocline_sink_mt>()
 	};
 
-	constexpr std::size_t io_threads = 2;
+	const auto io_threads = std::max(
+			std::thread::hardware_concurrency() / 4zu,
+			1zu);
 
 	boost::asio::thread_pool io_pool(io_threads);
 
