@@ -21,6 +21,42 @@ target_link_libraries(
 		TBB::tbb
 		spdlog::spdlog)
 
+check_c_source_compiles(
+		[[
+		#include <sys/socket.h>
+		int test = SO_REUSEPORT_LB;
+		]]
+		CRAWLSPACE_HAVE_SO_REUSEPORT_LB)
+
+if(CRAWLSPACE_HAVE_SO_REUSEPORT_LB)
+	target_compile_definitions(
+			common PRIVATE
+			-DCRAWLSPACE_REUSEPORT_OPTION=SO_REUSEPORT_LB)
+
+	set(CRAWLSPACE_HAVE_REUSEPORT TRUE)
+else()
+	check_c_source_compiles(
+			[[
+			#include <sys/socket.h>
+			#ifndef __linux__
+			# error "SO_REUSEPORT behaves differently on non-Linux systems"
+			#endif
+			int test = SO_REUSEPORT;
+			]]
+			CRAWLSPACE_HAVE_SO_REUSEPORT)
+
+	if(CRAWLSPACE_HAVE_SO_REUSEPORT)
+		target_compile_definitions(
+				common PRIVATE
+				-DCRAWLSPACE_REUSEPORT_OPTION=SO_REUSEPORT)
+
+		set(CRAWLSPACE_HAVE_REUSEPORT TRUE)
+	endif()
+endif()
+
+set(CRAWLSPACE_COMMON_EXCLUSIVE_PORT ${CMAKE_CURRENT_LIST_DIR}/platform/exclusive_port)
+set(CRAWLSPACE_COMMON_REUSE_PORT ${CMAKE_CURRENT_LIST_DIR}/platform/reuse_port)
+
 set(CRAWLSPACE_COMMON_UNIX ${CMAKE_CURRENT_LIST_DIR}/platform/unix)
 set(CRAWLSPACE_COMMON_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
 set(CRAWLSPACE_COMMON_WINDOWS ${CMAKE_CURRENT_LIST_DIR}/platform/windows)
@@ -63,3 +99,13 @@ target_sources(
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/transport.cpp>
 
 		$<$<PLATFORM_ID:Windows>:${CRAWLSPACE_COMMON_WINDOWS}/error.cpp>)
+
+if(CRAWLSPACE_HAVE_REUSEPORT)
+	target_sources(
+			common PRIVATE
+			${CRAWLSPACE_COMMON_REUSE_PORT}/transport.cpp)
+else()
+	target_sources(
+			common PRIVATE
+			${CRAWLSPACE_COMMON_EXCLUSIVE_PORT}/transport.cpp)
+endif()

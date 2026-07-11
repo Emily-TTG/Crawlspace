@@ -128,12 +128,19 @@ namespace crawlspace::net {
 
 	boost::system::error_code native_unreliable_transport::bind(
 			const boost::asio::ip::address& address,
-			const boost::asio::ip::port_type port) {
+			const boost::asio::ip::port_type port,
+			const bool reuse_port) {
 
 		boost::system::error_code error{};
 
 		if(socket.open(boost::asio::ip::udp::v4(), error)) {
 			return error;
+		}
+
+		if(reuse_port) {
+			if((error = set_reuse_port())) {
+				return error;
+			}
 		}
 
 		if(socket.bind(

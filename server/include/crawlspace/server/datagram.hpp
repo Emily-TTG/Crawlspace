@@ -2,12 +2,12 @@
 
 #include <crawlspace/server/state.hpp>
 
+#include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 #include <crawlspace/common/net.hpp>
 
 #include <crawlspace/net/transport.hpp>
 
-#include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
 
 #include <boost/asio/ip/udp.hpp>
@@ -15,24 +15,28 @@
 namespace crawlspace::server {
 	class datagram_listener {
 	private:
+		struct shard {
+			std::reference_wrapper<net::native_unreliable_transport> transport;
+			std::reference_wrapper<strand_type> read_strand;
+			std::reference_wrapper<strand_type> write_strand;
+		};
+
+	private:
 		std::shared_ptr<spdlog::logger> logger;
 		server_state& state;
 
-		boost::asio::strand<boost::asio::thread_pool::executor_type> strand;
-
-		/*
-		 * TODO(Emily): When splitting across threads for receive in the
-		 *				future.
-		 * socket->set_option(boost::asio::udp::socket::reuse_address(true));
-		 */
-		net::native_unreliable_transport transport;
+		std::vector<std::unique_ptr<net::native_unreliable_transport>> sockets;
+		std::vector<std::unique_ptr<strand_type>> read_strands;
+		std::vector<std::unique_ptr<strand_type>> write_strands;
+		std::vector<shard> shards;
 
 	public:
 		datagram_listener(
 				const std::shared_ptr<spdlog::logger>&,
 				boost::asio::thread_pool&,
 				boost::asio::ip::port_type,
-				server_state&);
+				server_state&,
+				std::size_t);
 
 		datagram_listener(const datagram_listener&) = delete;
 
@@ -43,12 +47,15 @@ namespace crawlspace::server {
 		datagram_listener& operator=(datagram_listener&&) noexcept = delete;
 
 	public:
-		awaitable listen();
+		void run();
 
 		awaitable write(
 				const boost::asio::ip::udp::endpoint&,
 				std::span<const std::byte>);
 
-		void close();
+		void close() const;
+
+	private:
+		awaitable listen(shard&);
 	};
 }

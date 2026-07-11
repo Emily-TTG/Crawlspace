@@ -1,12 +1,12 @@
 #pragma once
 
+#include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 #include <crawlspace/common/net.hpp>
 
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
-#include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
 
 namespace crawlspace {
@@ -61,7 +61,7 @@ namespace crawlspace {
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
 
-		boost::asio::strand<boost::asio::thread_pool::executor_type> strand;
+		strand_type strand;
 
 		transport reliable;
 		boost::asio::streambuf buffer;
@@ -149,7 +149,7 @@ namespace crawlspace {
 		bool alive() const;
 
 		[[nodiscard]]
-		boost::asio::strand<boost::asio::thread_pool::executor_type> get_strand();
+		strand_type get_strand();
 
 	protected:
 		bool consume_datagram(std::span<const std::byte>);

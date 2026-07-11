@@ -50,7 +50,7 @@ int main() {
 			state,
 			"crawlspace.db");
 
-	crawlspace::server::server server(io_pool, state, 2424);
+	crawlspace::server::server server(io_pool, state, 2424, io_threads);
 	server.listen();
 
 	crawlspace::server::console console(io_pool, state, server);

@@ -546,7 +546,7 @@ namespace crawlspace {
 	}
 
 	template<typename child, typename transport>
-	boost::asio::strand<boost::asio::thread_pool::executor_type>
+	strand_type
 			session<child, transport>::get_strand() {
 
 		return strand;

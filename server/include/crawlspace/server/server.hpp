@@ -88,7 +88,8 @@ namespace crawlspace::server {
 		server(
 				boost::asio::thread_pool&,
 				server_state&,
-				boost::asio::ip::port_type);
+				boost::asio::ip::port_type,
+				std::size_t);
 
 		~server();
 

@@ -65,6 +65,9 @@ namespace crawlspace::net {
 		boost::asio::ip::udp::endpoint default_remote{};
 
 	public:
+		static std::size_t get_socket_concurrency(std::size_t);
+
+	public:
 		explicit native_unreliable_transport(
 				const std::shared_ptr<spdlog::logger>&,
 				boost::asio::thread_pool&);
@@ -82,6 +85,10 @@ namespace crawlspace::net {
 		native_unreliable_transport& operator=(
 				native_unreliable_transport&&) noexcept;
 
+	private:
+		[[nodiscard]]
+		boost::system::error_code set_reuse_port();
+
 	public:
 		[[nodiscard]]
 		boost::asio::awaitable<read_result> read(std::span<std::byte>);
@@ -97,7 +104,8 @@ namespace crawlspace::net {
 
 		boost::system::error_code bind(
 				const boost::asio::ip::address&,
-				boost::asio::ip::port_type);
+				boost::asio::ip::port_type,
+				bool = false);
 
 		void set_default_remote(
 				const boost::asio::ip::address&,

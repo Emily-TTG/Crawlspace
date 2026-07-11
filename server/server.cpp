@@ -167,7 +167,8 @@ namespace crawlspace::server {
 	server::server(
 			boost::asio::thread_pool& io_pool,
 			server_state& state,
-			const boost::asio::ip::port_type port) :
+			const boost::asio::ip::port_type port,
+			const std::size_t datagram_concurrency) :
 			server_logger(std::make_shared<spdlog::logger>("server")),
 			session_logger(std::make_shared<spdlog::logger>("session")),
 			io_pool(io_pool),
@@ -177,7 +178,12 @@ namespace crawlspace::server {
 					boost::asio::ip::tcp::endpoint(
 							boost::asio::ip::tcp::v4(),
 							port)),
-			listener(session_logger, io_pool, port, state),
+			listener(
+					session_logger,
+					io_pool,
+					port,
+					state,
+					datagram_concurrency),
 			signal_set(io_pool, SIGINT, SIGTERM) {
 
 		apply_logger_defaults(server_logger, state.config);
@@ -231,7 +237,7 @@ namespace crawlspace::server {
 	}
 
 	void server::listen() {
-		coroutine::spawn_detached(acceptor.get_executor(), listener.listen());
+		listener.run();
 		accept();
 	}
 

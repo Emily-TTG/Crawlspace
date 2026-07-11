@@ -13,6 +13,8 @@ cmake_policy(SET CMP0077 NEW)
 
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/Diagnostics.cmake)
 
+include(CheckCSourceCompiles)
+
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
 option(CRAWLSPACE_APPLE_X86 "Enable x86-specific options on Apple targets" OFF)
