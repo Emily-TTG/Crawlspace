@@ -35,6 +35,7 @@
 #include <boost/container/stable_vector.hpp>
 
 #include <boost/unordered/concurrent_flat_map.hpp>
+#include <boost/unordered/unordered_flat_map.hpp>
 
 #include <boost/mp11.hpp>
 

@@ -40,13 +40,13 @@ int main() {
 	if(!result) {
 		throw std::runtime_error(fmt::format(
 				"failed to connect: {}",
-				result.error().message()));
+				result.assume_error().message()));
 	}
 
 	const auto session = std::make_shared<crawlspace::client::client_session>(
 			logger,
 			io_pool,
-			std::move(result.value()));
+			std::move(result.assume_value()));
 
 	crawlspace::coroutine::spawn_detached(io_pool, session->listen());
 

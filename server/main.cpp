@@ -3,6 +3,8 @@
 #include <crawlspace/server/server.hpp>
 #include <crawlspace/server/sinks.inl>
 
+#include <abnf2spirit/mime.hpp>
+
 #include <boost/asio/thread_pool.hpp>
 
 #include <isocline.h>
@@ -46,6 +48,20 @@ int main() {
 			.sessions = {},
 			.uuid_generator = {}
 	};
+
+	constexpr auto content_type = "Content-Type: text/plain; charset=utf-8";
+	const auto result = abnf2spirit::mime::parse(content_type);
+	if(!result) {
+		std::print("failed to parse mime '{}'\n", content_type);
+		std::abort();
+	}
+
+	std::print("parsed mime '{}'\n", content_type);
+	std::print("type '{}'\n", result.value().type);
+	std::print("parameters:\n");
+	for(auto [ key, value ] : result.value().parameters) {
+		std::print("\t'{}': '{}'\n",  key, value);
+	}
 
 	state.database = std::make_unique<crawlspace::server::database>(
 			io_pool,

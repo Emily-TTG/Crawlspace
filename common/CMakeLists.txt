@@ -11,7 +11,8 @@ target_precompile_headers(
 
 target_link_libraries(
 		common PUBLIC
-		Boost::asio Boost::container Boost::function_types Boost::lockfree Boost::mp11 Boost::outcome Boost::pfr Boost::type_index Boost::unordered Boost::uuid
+		Boost::asio Boost::container Boost::function_types Boost::fusion Boost::json Boost::lockfree Boost::mp11 Boost::outcome Boost::pfr Boost::spirit_x4 Boost::type_index Boost::unordered Boost::uuid
+		abnf2spirit::mime
 		EnTT::EnTT
 		frozen::frozen
 		function2::function2
@@ -66,6 +67,10 @@ target_include_directories(
 		${CMAKE_CURRENT_LIST_DIR}/include
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include>)
 
+target_include_directories(
+		common PRIVATE
+		${CMAKE_CURRENT_BINARY_DIR}/include)
+
 target_compile_definitions(
 		common PUBLIC
 		$<$<CONFIG:Debug>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE>)
@@ -85,6 +90,8 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
+
+		${CRAWLSPACE_COMMON_MIME_GRAMMAR}
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>)
 

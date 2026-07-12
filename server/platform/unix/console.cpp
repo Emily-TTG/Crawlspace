@@ -50,7 +50,7 @@ namespace crawlspace::server {
 		io.c_cc[VTIME] = 0;
 
 		if(const auto result = set_termios(io); !result) {
-			SPDLOG_LOGGER_ERROR(logger, "{}", result.error().what());
+			SPDLOG_LOGGER_ERROR(logger, "{}", result.assume_error().what());
 			return std::nullopt;
 		}
 
@@ -66,7 +66,7 @@ namespace crawlspace::server {
 		}
 
 		if(const auto result = set_termios(old.value()); !result) {
-			SPDLOG_LOGGER_ERROR(logger, "{}", result.error().what());
+			SPDLOG_LOGGER_ERROR(logger, "{}", result.assume_error().what());
 			SPDLOG_LOGGER_WARN(logger, failed_terminal_restore);
 		}
 
@@ -86,14 +86,14 @@ namespace crawlspace::server {
 		io.c_lflag &= ~ECHO;
 
 		if(const auto result = set_termios(io); !result) {
-			SPDLOG_LOGGER_ERROR(logger, "{}", result.error().what());
+			SPDLOG_LOGGER_ERROR(logger, "{}", result.assume_error().what());
 			return std::nullopt;
 		}
 
 		std::getline(std::cin, out);
 
 		if(const auto result = set_termios(old.value()); !result) {
-			SPDLOG_LOGGER_ERROR(logger, "{}", result.error().what());
+			SPDLOG_LOGGER_ERROR(logger, "{}", result.assume_error().what());
 			SPDLOG_LOGGER_WARN(logger, failed_terminal_restore);
 		}
 

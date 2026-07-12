@@ -1,8 +1,10 @@
 set(BUILD_SHARED_LIBS OFF)
 
-set(BOOST_INCLUDE_LIBRARIES asio container function_types lockfree mp11 outcome pfr type_index unordered uuid)
+set(BOOST_INCLUDE_LIBRARIES asio container function_types fusion json lockfree mp11 outcome pfr spirit.qi type_index unordered uuid variant)
 set(BOOST_RUNTIME_LINK static)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/boost SYSTEM)
+
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/abnf2spirit)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/entt SYSTEM)
 
@@ -40,3 +42,8 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/onetbb SYSTEM)
 
 set(SPDLOG_ENABLE_PCH ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spdlog SYSTEM)
+
+# TODO(Emily): Watch `spirit_x4` for Boost top level project merge.
+set(BOOST_SUPERPROJECT_VERSION 1.91.0)
+set(BUILD_TESTING OFF)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spirit_x4 SYSTEM)
