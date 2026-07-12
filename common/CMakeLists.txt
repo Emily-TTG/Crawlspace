@@ -20,6 +20,7 @@ target_link_libraries(
 		sodium
 		magic_enum::magic_enum
 		TBB::tbb
+		simdjson::simdjson
 		spdlog::spdlog)
 
 check_c_source_compiles(

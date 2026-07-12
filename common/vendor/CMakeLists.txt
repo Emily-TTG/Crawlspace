@@ -40,6 +40,9 @@ set(TBB_INSTALL OFF)
 set(TBB_CONTROL_FLOW_GUARD ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/onetbb SYSTEM)
 
+set(SIMDJSON_DISABLE_DEPRECATED_API ON)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/simdjson SYSTEM)
+
 set(SPDLOG_ENABLE_PCH ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spdlog SYSTEM)
 
