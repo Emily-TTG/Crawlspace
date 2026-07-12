@@ -81,9 +81,21 @@
 	url = https://github.com/uxlfoundation/onetbb
 	shallow = true
 	ignore = dirty
+
 [submodule "common/vendor/spirit_x4"]
 	path = common/vendor/spirit_x4
 	url = https://github.com/boostorg/spirit_x4/
+	shallow = true
+	ignore = dirty
+
 [submodule "common/vendor/abnf2spirit"]
 	path = common/vendor/abnf2spirit
 	url = https://github.com/Emily-TTG/abnf2spirit
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/simdjson"]
+	path = common/vendor/simdjson
+	url = https://github.com/simdjson/simdjson
+	shallow = true
+	ignore = dirty
