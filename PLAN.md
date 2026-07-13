@@ -175,15 +175,60 @@ prevent fetches that resolve to dodgy DNS records -- `is_loopback()`,
 `is_link_local()`, `is_unspecified()`, `is_multicast()` or RFC1918
 private-ranges.
 
-- **User IP Exposure**
+#### Moderation
 
-Content retrieval from web hosts can expose user IP -- no more threatening than
-visiting any webpage, but it is important to mention and potentially raise to
-users without spooking them. How to convey "exposes IP, but they're not
-literally hosting the world and can't see chat messages etc." in a non-complex
-way?
+UGC has two primary modes of storage/delivery:
+ - 1st-party account-wise world uploads
+ - 3rd-party remotes hosting asset files
 
-Possibly offer a web proxy depending on load conditions? That possibly exposes
-a whole host of other issues -- needs to be authenticated as legitimate content
-requests, potentially could lead to the server being blocked by services like
-Cloudflare that could be gating a consumer-grade content server.
+In the 1st-party case, we have a legal duty to prevent the upload/serving of
+CSAM. In the 3rd-party case, whilst we are not necessarily _legally_
+responsible since the 3rd-party host is the only one storing the information
+where we are effectively a "write-through" client -- it is certainly a moral
+responsibility to flag and report any illegal material that is exposed to
+Crawlspace either incidentally or intentionally.
+
+Additionally, for the time being we have no interest in allowing worlds to
+contain adult imagery -- even if appropriately tagged. It is a complex topic
+to moderate whether a given adult image/text/audio constitutes abuse, NCII or
+other undesirable content, and can open the doorway to Crawlspace being used as
+an exchange for such material.
+
+At the end of the day for any of these strategies we will always need a report
+button and human reviewers for the edge cases -- the strategies outlined below
+simply help alleviate load as our scale grows, and reduce the likelihood of
+human error in this very important part of protecting the safety of our players
+and community.
+
+- **Early/MVP Stages**
+
+User content can be filtered through a CDN proxy which is accessed through
+Cloudflare. Cloudflare can provide known-hash CSAM detection for any cachable
+images; so as long as the backing proxy disallows images beyond our Cloudflare
+caching tier, or requests which respond with a `private`/`no-store` header it
+can provide part of the puzzle in concert with other Cloudflare features we'd
+already want anyway.
+
+For adult content in images/text we can run light local models on the
+CDN/game servers -- [OpenNSFW2](https://github.com/bhky/opennsfw2) and
+[Detoxify](https://github.com/unitaryai/detoxify) respectively.
+
+For simplicity, audio will be restricted to included clips and possibly TTS,
+and video embedding will be entirely omitted.
+
+3D models will be deferred to purely reactive reporting to begin with. There
+isn't really a standard way to analyze 3D models for inappropriate content
+other than to just render it from a bunch of angles with different poses and
+pass it back to image analysis. Implementing such a system can be an interim
+post-launch goal.
+
+- **Mature Project**
+
+Once we have a more robust footing -- both monetarily and in terms of getting a
+grasp on our userbase -- the prime targets would be either
+[Hive Moderation](https://hivemoderation.com/) (if we want to offload all
+content identification/filtering) or [Thorn Safer](https://safer.io/solutions/)
+(if we want to keep adult content identification to local models but offload to
+a more comprehensive CSAM identification service). Hive Moderation would make
+it far easier to integrate audio and video, and it can also pass through to
+Thorn Safer for CSAM handling.
