@@ -4,7 +4,8 @@
 
 Web-like. Worlds are static content hostable on any HTTP server. Crawlspace
 server fetches the world descriptor and spawns a live multi-user instance from
-it. Clients fetch assets directly from the host's webserver.
+it. Clients fetch assets from the host's webserver proxied through a 1st-party
+HTTP CDN+proxy server.
 
 #### World Structure
 
@@ -15,7 +16,8 @@ format later.
 VRM is built on it if we want to piggyback avatars.
 
 Server fetches `world.json` (Possibly also fetches meshes needed for
-mesh colliders). Clients fetch assets directly.
+mesh colliders). Clients are responsible for dispatching requests for assets
+via. the proxy.
 
 #### Doom/Quake/Source-style Entity I/O
 
@@ -177,28 +179,12 @@ private-ranges.
 
 #### Moderation
 
-UGC has two primary modes of storage/delivery:
- - 1st-party account-wise world uploads
- - 3rd-party remotes hosting asset files
-
-In the 1st-party case, we have a legal duty to prevent the upload/serving of
-CSAM. In the 3rd-party case, whilst we are not necessarily _legally_
-responsible since the 3rd-party host is the only one storing the information
-where we are effectively a "write-through" client -- it is certainly a moral
-responsibility to flag and report any illegal material that is exposed to
-Crawlspace either incidentally or intentionally.
-
-Additionally, for the time being we have no interest in allowing worlds to
-contain adult imagery -- even if appropriately tagged. It is a complex topic
-to moderate whether a given adult image/text/audio constitutes abuse, NCII or
-other undesirable content, and can open the doorway to Crawlspace being used as
-an exchange for such material.
-
-At the end of the day for any of these strategies we will always need a report
-button and human reviewers for the edge cases -- the strategies outlined below
-simply help alleviate load as our scale grows, and reduce the likelihood of
-human error in this very important part of protecting the safety of our players
-and community.
+Pending changes to support the more comprehensive `SAFETY.md`:
+- Record signup IP+remote endpoint port in user table
+- Log remote endpoint port on join server
+- Add option for `EMERGENCY_HOLD` state on users to freeze access control
+- Geolocate IPs to emit to an audit log for unhandled data privacy/safety
+regions
 
 - **Early/MVP Stages**
 
@@ -207,11 +193,16 @@ Cloudflare. Cloudflare can provide known-hash CSAM detection for any cachable
 images; so as long as the backing proxy disallows images beyond our Cloudflare
 caching tier, or requests which respond with a `private`/`no-store` header it
 can provide part of the puzzle in concert with other Cloudflare features we'd
-already want anyway.
+already want anyway. Cloudflare reports triggering back to us are just the
+initiator for our own reporting system, but it provides "free" CSAM hash
+scanning -- Cloudflare automated communications are issued via. webhook to the
+backing server with the offending URL+hash; we'll need to key the URL back
+into real data for some short, hot hold period.
 
 For adult content in images/text we can run light local models on the
 CDN/game servers -- [OpenNSFW2](https://github.com/bhky/opennsfw2) and
-[Detoxify](https://github.com/unitaryai/detoxify) respectively.
+[Detoxify](https://github.com/unitaryai/detoxify) respectively. OpenNSFW does not handle text-in-image so we
+would also need OCR->Detoxify.
 
 For simplicity, audio will be restricted to included clips and possibly TTS,
 and video embedding will be entirely omitted.
@@ -221,6 +212,13 @@ isn't really a standard way to analyze 3D models for inappropriate content
 other than to just render it from a bunch of angles with different poses and
 pass it back to image analysis. Implementing such a system can be an interim
 post-launch goal.
+
+User reports go into a weighted queue for staff to review. This will initially
+probably be project members with split roles (game-masters, developers,
+system administrators) that are given access to the queue -- scaling to the
+point that report volume is unmanageable will be handled as it changes. Reports
+will need to be handled both on an individual asset basis, and their containing
+world alongside its author.
 
 - **Mature Project**
 

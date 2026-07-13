@@ -5,6 +5,42 @@ protect users' data and allow them to exercise their rights over that data,
 protect users from illicit material, and report illegal material to the
 appropriate authorities.
 
+We will need to directly consult with the National Cyber Security Centre (NCSC)
+to refine this plan moving forward.
+
+Crawlspace UGC has two primary modes of storage/delivery:
+- 1st-party account-wise world uploads
+- 3rd-party remotes hosting asset files
+
+In the 1st-party case, we have a legal duty to prevent the upload/serving of
+CSAM. In the 3rd-party case, whilst we are not necessarily _legally_
+responsible since the 3rd-party host is the only one storing the information
+where we are effectively a "write-through" client -- it is certainly a moral
+responsibility to flag and report any illegal material that is exposed to
+Crawlspace either incidentally or intentionally.
+
+Additionally, for the time being we have no interest in allowing worlds to
+contain adult imagery -- even if appropriately tagged. It is a complex topic
+to moderate whether a given adult image/text/audio constitutes abuse, NCII or
+other undesirable content, and can open the doorway to Crawlspace being used as
+an exchange for such material.
+
+At the end of the day for any automated scanning strategies we will always need
+a report button and human reviewers for the edge cases -- automated strategies
+we employ simply help alleviate load as our scale grows, and reduce the
+likelihood of human error in this very important part of protecting the safety
+of our players and community.
+
+### Verification Laws
+
+Whilst Crawlspace is not a social media platform, it does have social features.
+Determining how it fits into Canadian/UK/... legal frameworks (i.e. would it
+implicitly receive the same kind of exemptions as Roblox -- a platform with
+much more sophisticated social features) would need to be cleared by a lawyer.
+
+Nominally we would like to avoid KYC-like features, but if it is unavoidable
+for legal reasons we will need to employ regional policy for it.
+
 ### Privacy & Data Protection
 
 Whilst the core of Crawlspace is relatively "data hygienic" -- there are still
@@ -41,7 +77,8 @@ warning to the audit log if a connection comes in from an unhandled region.
 #### Core Policy
 
 The key strategies to take away from the following sections is:
- - Proactively scan for CSAM in any uploaded or proxied UGC.
+ - Proactively scan for CSAM in any uploaded or proxied UGC to the best of
+our ability given current detection technologies.
  - Keep the core server logs so that breaches can be provided with forensic
 data to aid law enforcement. As-is logins provide a session IP->UUID
 association, and most substantive user interaction produces logs. The only key
@@ -49,8 +86,11 @@ concern could be a disconnect between the CDN+proxy and the game server which
 will need to be handled via. additional context tagging on the CDN+proxy to
 relate to central identity. Additionally, a world's owner may not have
 necessarily ever logged in in a session where illegal content from them was
-proxied, so their signup IP must also be permanently logged. The remote
-endpoint port should be included for NAT disambiguation.
+proxied, so their signup IP must also be part of the user database. This is
+of legitimate legal interest to retain as it is the only "necessary"
+identifying information that a UGC author using entirely 3rd-party hosting may
+have provided to Crawlspace. The remote endpoint port should be included for
+NAT disambiguation.
  - If an incident occurs -- the relevant server logs should be quarantined 1
 year in a secure location. Logs should be tagged with their respective report
 numbers and authorities (i.e. `ncmec_1234_inhope_5678_date.log`). Additionally,
@@ -142,11 +182,6 @@ Social media platforms and AI chatbot services must proactively engineer their
 systems to prevent child exploitation, completely block children from accessing
 pornographic content, and restrict children under 16 from holding standard
 social media accounts.
-
-Whilst Crawlspace is not a social media platform, it does have social features.
-Determining how it fits into the Canadian legal framework (i.e. would it
-implicitly receive the same kind of exemptions as Roblox -- a platform with
-much more sophisticated social features) would need to be cleared by a lawyer.
 
 Platforms must constantly identify, assess, and mitigate systemic risks
 inherent to their algorithms and features, submitting publicly transparent
