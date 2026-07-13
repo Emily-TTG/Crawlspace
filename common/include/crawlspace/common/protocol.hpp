@@ -14,7 +14,7 @@ namespace crawlspace::protocol {
 
 	using network_uuid = std::array<std::byte, sizeof(boost::uuids::uuid)>;
 	using network_entity = std::uint32_t;
-	using network_username = std::array<char, 32>;
+	using network_username = std::array<char, CRAWLSPACE_USERNAME_MAX>;
 
 	using freeform_extent = std::uint16_t;
 

@@ -18,6 +18,7 @@ include(CheckCSourceCompiles)
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
 option(CRAWLSPACE_APPLE_X86 "Enable x86-specific options on Apple targets" OFF)
+set(CRAWLSPACE_USERNAME_MAX "32" CACHE STRING "Description of the option")
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 

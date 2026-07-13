@@ -14,10 +14,19 @@ target_include_directories(
 		server SYSTEM PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/vendor)
 
-set(CRAWLSPACE_SCHEMA_FILE ${CMAKE_CURRENT_LIST_DIR}/schema.sql)
+set_property(
+		DIRECTORY APPEND
+		PROPERTY CMAKE_CONFIGURE_DEPENDS
+		${CMAKE_CURRENT_LIST_DIR}/schema.sql.in)
+
+set(CRAWLSPACE_SCHEMA_FILE ${CMAKE_CURRENT_BINARY_DIR}/schema.sql)
+configure_file(
+		${CMAKE_CURRENT_LIST_DIR}/schema.sql.in
+		${CRAWLSPACE_SCHEMA_FILE} @ONLY)
+
 target_compile_definitions(
-		server
-		PRIVATE CRAWLSPACE_SQL_SCHEMA=\"server/schema.sql\")
+		server PRIVATE
+		CRAWLSPACE_SQL_SCHEMA=\"server/schema.sql\")
 
 file(READ ${CRAWLSPACE_SCHEMA_FILE} CRAWLSPACE_SCHEMA_SQL)
 set_property(
