@@ -203,7 +203,7 @@ must be sent directly to the National Center for Missing & Exploited Children
 (NCMEC) via its CyberTipline.
 
 While companies are not legally forced by this federal statute to proactively
-scan for CSAM, if they happen to discover it—whether through automated
+scan for CSAM, if they happen to discover it -- whether through automated
 screening tools like PhotoDNA or manual user reports—they are mandated to
 report it. Failure to do so results in heavy civil fines. Under the ECPA,
 reporting this material to NCMEC shields the provider from liability for
