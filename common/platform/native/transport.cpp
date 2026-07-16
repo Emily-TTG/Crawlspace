@@ -175,4 +175,27 @@ namespace crawlspace::net {
 	bool native_unreliable_transport::alive() const {
 		return socket.is_open();
 	}
+
+	boost::asio::awaitable<resolve_result> resolve_url(
+			boost::asio::ip::tcp::resolver& resolver,
+			const boost::urls::url& url,
+			const boost::asio::ip::port_type default_port) {
+
+		boost::system::error_code error{};
+
+		const auto port = url.has_port() ?
+				url.port() :
+				boost::core::string_view(std::to_string(default_port));
+
+		const auto resolved = co_await resolver.async_resolve(
+				url.host_address(),
+				port,
+				boost::asio::redirect_error(
+						boost::asio::use_awaitable,
+						error));
+
+		if(error) co_return error;
+
+		co_return resolved;
+	}
 }

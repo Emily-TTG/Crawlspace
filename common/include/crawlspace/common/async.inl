@@ -7,6 +7,7 @@
 #include <boost/asio/detached.hpp>
 #include <boost/asio/recycling_allocator.hpp>
 #include <boost/asio/use_awaitable.hpp>
+#include <boost/asio/use_future.hpp>
 
 namespace crawlspace {
 	template<
@@ -46,6 +47,17 @@ namespace crawlspace {
 				std::forward<executor_type>(executor),
 				std::forward<awaitable_type>(awaitable),
 				boost::asio::detached);
+	}
+
+	template<typename executor_type, typename awaitable_type>
+	auto coroutine::spawn_future(
+			executor_type&& executor,
+			awaitable_type&& awaitable) {
+
+		return spawn(
+				std::forward<executor_type>(executor),
+				std::forward<awaitable_type>(awaitable),
+				boost::asio::use_future);
 	}
 
 	template<typename result, typename callable>

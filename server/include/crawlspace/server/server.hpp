@@ -38,6 +38,8 @@ namespace crawlspace::server {
 				net::native_reliable_transport&&,
 				datagram_listener&);
 
+		~server_session();
+
 		server_session(const server_session&) = delete;
 		server_session& operator=(const server_session&) noexcept = delete;
 

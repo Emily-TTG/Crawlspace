@@ -17,6 +17,7 @@
 #include <memory_resource>
 #include <mutex>
 #include <optional>
+#include <queue>
 #include <ranges>
 #include <string>
 #include <string_view>

@@ -21,8 +21,8 @@ namespace crawlspace::server {
 
 		std::unique_ptr<database> database;
 
-		tbb::concurrent_vector<std::shared_ptr<world>> loaded_worlds;
-		boost::unordered::pmr::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<world>> client_worlds;
+		tbb::concurrent_vector<std::shared_ptr<server_world>> loaded_worlds;
+		boost::unordered::pmr::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<server_world>> client_worlds;
 
 		boost::unordered::pmr::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<server_session>> sessions;
 

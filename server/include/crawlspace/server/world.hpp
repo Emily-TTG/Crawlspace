@@ -1,5 +1,5 @@
 #pragma once
 
 namespace crawlspace::server {
-	class world {};
+	class server_world {};
 }

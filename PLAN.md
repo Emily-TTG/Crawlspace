@@ -1,5 +1,11 @@
 ## Plan
 
+#### Pending Action Points
+
+- Need to review all `co_await` usages to ensure we're not over-eagerly
+awaiting where we could be letting operations async more cleanly before
+rejoining.
+
 #### Application Model
 
 Web-like. Worlds are static content hostable on any HTTP server. Crawlspace

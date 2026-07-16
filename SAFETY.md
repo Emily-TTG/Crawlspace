@@ -77,9 +77,9 @@ warning to the audit log if a connection comes in from an unhandled region.
 #### Core Policy
 
 The key strategies to take away from the following sections is:
- - Proactively scan for CSAM in any uploaded or proxied UGC to the best of
+- Proactively scan for CSAM in any uploaded or proxied UGC to the best of
 our ability given current detection technologies.
- - Keep the core server logs so that breaches can be provided with forensic
+- Keep the core server logs so that breaches can be provided with forensic
 data to aid law enforcement. As-is logins provide a session IP->UUID
 association, and most substantive user interaction produces logs. The only key
 concern could be a disconnect between the CDN+proxy and the game server which
@@ -91,7 +91,7 @@ of legitimate legal interest to retain as it is the only "necessary"
 identifying information that a UGC author using entirely 3rd-party hosting may
 have provided to Crawlspace. The remote endpoint port should be included for
 NAT disambiguation.
- - If an incident occurs -- the relevant server logs should be quarantined 1
+- If an incident occurs -- the relevant server logs should be quarantined 1
 year in a secure location. Logs should be tagged with their respective report
 numbers and authorities (i.e. `ncmec_1234_inhope_5678_date.log`). Additionally,
 any user or user-referenced tables should be extracted from the database and
@@ -100,15 +100,15 @@ inaccessible to normal moderation/system administrator staff**. The user's
 account in the live game should be flipped into an `EMERGENCY_HOLD` state which
 prevents interaction with the account, and prevents other users from accessing
 any of the account's content.
- - In addition to the above, the specific incident data should include a
+- In addition to the above, the specific incident data should include a
 timestamp and the **exact** violating binary and its filename, hashes of all
 relevant files, and a mapped breakdown of routing for the offending
 transaction.
- - Provide a portal and communication gateway for immediate takedown requests
+- Provide a portal and communication gateway for immediate takedown requests
 to be processed and executed worldwide. General maximum turnaround is 24 hours.
- - Geolocate any breaching origin IPs, and the initiating IP of the proxy, and
+- Geolocate any breaching origin IPs, and the initiating IP of the proxy, and
 report the incident to:
-	 - The US NCMEC as the de-facto global authority.
+	- The US NCMEC as the de-facto global authority.
      - Regional authorities where applicable.
      - The operating jurisdiction's authority where applicable. Current home
 turf of Crawlspace is Ireland, so An Garda Síochána.

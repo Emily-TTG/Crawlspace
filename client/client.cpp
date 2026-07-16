@@ -11,7 +11,7 @@ namespace crawlspace::client {
 	client_session::client_session(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			connect_result&& connection) :
+			transport_pair&& connection) :
 			session(
 					logger,
 					io_pool,

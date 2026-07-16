@@ -1,29 +1,37 @@
 #include <crawlspace/client/client.hpp>
 
 #include <boost/asio/connect.hpp>
+#include <boost/asio/redirect_error.hpp>
+#include <boost/asio/use_awaitable.hpp>
 
 namespace crawlspace::client {
-	boost::outcome_v2::result<connect_result> connect(
+	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			const std::string_view address,
-			const boost::asio::ip::port_type port) {
-
-		boost::system::error_code error{};
+			const boost::urls::url& url) {
 
 		boost::asio::ip::tcp::resolver resolver(io_pool);
-		const auto resolved = resolver.resolve(
-				address,
-				std::to_string(port),
-				error);
 
-		if(error) return error;
+		const auto resolve_result = co_await net::resolve_url(
+				resolver,
+				url,
+				protocol::port);
 
+		if(!resolve_result) co_return resolve_result.assume_error();
+
+		boost::system::error_code error{};
 		boost::asio::ip::tcp::socket socket(io_pool);
-		boost::asio::connect(socket, resolved, error);
-		if(error) return error;
 
-		return connect_result{
+		co_await boost::asio::async_connect(
+				socket,
+				resolve_result.assume_value(),
+				boost::asio::redirect_error(
+						boost::asio::use_awaitable,
+						error));
+
+		if(error) co_return error;
+
+		co_return transport_pair{
 				net::reliable_transport(logger, std::move(socket)),
 				net::unreliable_transport(logger, io_pool)
 		};

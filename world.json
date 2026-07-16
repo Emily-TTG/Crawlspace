@@ -1,21 +1,42 @@
 {
 	"metadata": {
-		"name": "Test World"
+		"name": "Test World",
+		"description": "The first Crawlspace world",
+		"owner": "ba6ec8fa-febd-44af-bed3-7f7fb4ab53f5",
+		"config": {
+			"reject-incomplete-load": true
+		}
+	},
+	"remap": {
+		"Wood.png": "xp-wallpaper"
 	},
 	"sources": {
 		"teapot-obj": {
 			"location": "remote",
-			"format": "",
+			"format": "model/obj",
 			"source": "https://graphics.stanford.edu/courses/cs148-10-summer/as3/code/as3/teapot.obj"
+		},
+		"xp-wallpaper": {
+			"location": "remote",
+			"format": "image/jpeg",
+			"source": "https://wallpaperaccess.com/full/2060550.jpg"
+		},
+		"wood-material": {
+			"location": "remote",
+			"format": "model/mtl",
+			"source": "https://raw.githubusercontent.com/gre-42/MGame/master/data/models/opengameart/Wood/Wood.mtl"
 		}
 	},
-	"materials": {},
-	"scene": [
-		{
+	"scene": {
+		"teapot": {
 			"class": "static-geometry",
-			"transform": [ 0.0, 0.0, 0.0 ],
+			"transform": {
+				"translation": [ 0.0, 0.0, 0.0 ],
+				"rotation": [ 0.0, 0.0, 0.0 ],
+				"scale": [ 1.0, 1.0, 1.0 ]
+			},
 			"source": "teapot-obj",
-			""
+			"material": "wood-material"
 		}
-	]
+	}
 }

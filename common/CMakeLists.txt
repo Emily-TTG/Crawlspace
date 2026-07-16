@@ -11,7 +11,7 @@ target_precompile_headers(
 
 target_link_libraries(
 		common PUBLIC
-		Boost::asio Boost::container Boost::function_types Boost::fusion Boost::json Boost::lockfree Boost::mp11 Boost::outcome Boost::pfr Boost::spirit_x4 Boost::type_index Boost::unordered Boost::uuid
+		Boost::asio Boost::beast Boost::container Boost::function_types Boost::fusion Boost::json Boost::lockfree Boost::mp11 Boost::outcome Boost::pfr Boost::spirit_x4 Boost::type_index Boost::unordered Boost::url Boost::uuid
 		abnf2spirit::mime
 		EnTT::EnTT
 		frozen::frozen
@@ -19,7 +19,7 @@ target_link_libraries(
 		glm::glm
 		sodium
 		magic_enum::magic_enum
-		TBB::tbb
+		$<LINK_LIBRARY:WHOLE_ARCHIVE,TBB::tbb>
 		simdjson::simdjson
 		spdlog::spdlog)
 
@@ -33,7 +33,7 @@ check_c_source_compiles(
 if(CRAWLSPACE_HAVE_SO_REUSEPORT_LB)
 	target_compile_definitions(
 			common PRIVATE
-			-DCRAWLSPACE_REUSEPORT_OPTION=SO_REUSEPORT_LB)
+			CRAWLSPACE_REUSEPORT_OPTION=SO_REUSEPORT_LB)
 
 	set(CRAWLSPACE_HAVE_REUSEPORT TRUE)
 else()
@@ -74,7 +74,8 @@ target_include_directories(
 
 target_compile_definitions(
 		common PUBLIC
-		$<$<CONFIG:Debug>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE>)
+		$<$<CONFIG:Debug>:SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE>
+		CRAWLSPACE_USERNAME_MAX=${CRAWLSPACE_USERNAME_MAX})
 
 target_sources(
 		common PUBLIC
@@ -91,20 +92,24 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 
 		${CRAWLSPACE_COMMON_MIME_GRAMMAR}
 
-		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>)
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/web.hpp>)
 
 target_sources(
 		common PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
 		${CMAKE_CURRENT_LIST_DIR}/protocol.cpp
+		${CMAKE_CURRENT_LIST_DIR}/world.cpp
 
 		$<$<NOT:$<PLATFORM_ID:Windows>>:${CRAWLSPACE_COMMON_UNIX}/error.cpp>
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/transport.cpp>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/web.cpp>
 
 		$<$<PLATFORM_ID:Windows>:${CRAWLSPACE_COMMON_WINDOWS}/error.cpp>)
 

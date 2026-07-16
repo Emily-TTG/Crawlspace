@@ -29,6 +29,8 @@ namespace crawlspace::server {
 		notify_on_close = true;
 	}
 
+	server_session::~server_session() = default;
+
 	awaitable server_session::write_datagram(
 			const std::span<const std::byte> buffer) const {
 

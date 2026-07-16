@@ -9,6 +9,8 @@
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
 
+#include <boost/url/url.hpp>
+
 namespace crawlspace::net {
 	class native_reliable_transport {
 	private:
@@ -119,4 +121,14 @@ namespace crawlspace::net {
 
 	using reliable_transport = native_reliable_transport;
 	using unreliable_transport = native_unreliable_transport;
+
+	using resolve_result = boost::outcome_v2::result<
+			boost::asio::ip::tcp::resolver::results_type,
+			boost::system::error_code>;
+
+	[[nodiscard]]
+	boost::asio::awaitable<resolve_result> resolve_url(
+			boost::asio::ip::tcp::resolver&,
+			const boost::urls::url&,
+			boost::asio::ip::port_type);
 }

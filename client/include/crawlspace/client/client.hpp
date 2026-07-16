@@ -6,18 +6,29 @@
 
 #include <boost/asio/awaitable.hpp>
 
+#include <boost/url/url.hpp>
+
 namespace crawlspace::client {
-	using connect_result = std::pair<
+	using transport_pair = std::pair<
 			net::reliable_transport,
 			net::unreliable_transport>;
 
+	using result_pair = boost::outcome_v2::result<transport_pair>;
+	struct connect_result : result_pair {
+		// Needs to be default constructible for `co_spawn`.
+		connect_result() : result_pair(boost::system::error_code{}) {}
+		// ReSharper disable once CppNonExplicitConvertingConstructor
+		connect_result(transport_pair&& pair) : result_pair(std::move(pair)) {}
+		// ReSharper disable once CppNonExplicitConvertingConstructor
+		connect_result(const boost::system::error_code& error) :
+				result_pair(error) {}
+	};
+
 	[[nodiscard]]
-	boost::outcome_v2::result<connect_result, boost::system::error_code>
-			connect(
+	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>&,
 			boost::asio::thread_pool&,
-			std::string_view,
-			boost::asio::ip::port_type);
+			const boost::urls::url&);
 
 	class client_session :
 			public session<client_session, net::reliable_transport> {
@@ -42,7 +53,7 @@ namespace crawlspace::client {
 		client_session(
 				const std::shared_ptr<spdlog::logger>&,
 				boost::asio::thread_pool&,
-				connect_result&&);
+				transport_pair&&);
 
 	public:
 		awaitable start();

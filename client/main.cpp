@@ -31,12 +31,19 @@ int main() {
 
 	boost::asio::thread_pool io_pool{};
 
-	auto result = crawlspace::client::connect(
-			logger,
+	auto connect_future = crawlspace::coroutine::spawn_future(
 			io_pool,
-			"localhost",
-			crawlspace::protocol::port);
+			crawlspace::client::connect(
+					logger,
+					io_pool,
+					boost::urls::url("localhost")));
 
+	// TODO(Emily): In future we can now have more async work during
+	//              resolve+connect.
+
+	connect_future.wait();
+
+	auto result = connect_future.get();
 	if(!result) {
 		throw std::runtime_error(fmt::format(
 				"failed to connect: {}",

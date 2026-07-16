@@ -22,12 +22,18 @@ namespace crawlspace {
 				constraint_type&&);
 
 	public:
+		// TODO(Emily): As-is the top of spawns cause exceptions to be dropped
+		//              from coro exec.
 		template<typename executor_type, typename awaitable_type>
 		static auto spawn_awaitable(executor_type&&, awaitable_type&&);
 
 		template<typename executor_type, typename awaitable_type>
 		static void spawn_detached(executor_type&&, awaitable_type&&);
 
+		template<typename executor_type, typename awaitable_type>
+		static auto spawn_future(executor_type&&, awaitable_type&&);
+
+		// TODO(Emily): If the TBB work throws, it gets silently eaten.
 		template<typename result, typename callable>
 		static boost::asio::awaitable<result> dispatch_arena(
 				tbb::task_arena&,
