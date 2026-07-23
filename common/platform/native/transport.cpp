@@ -178,7 +178,7 @@ namespace crawlspace::net {
 
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver& resolver,
-			const boost::urls::url& url,
+			const boost::urls::url_view url,
 			const boost::asio::ip::port_type default_port) {
 
 		boost::system::error_code error{};

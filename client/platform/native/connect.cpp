@@ -8,7 +8,7 @@ namespace crawlspace::client {
 	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			const boost::urls::url& url) {
+			const boost::urls::url_view url) {
 
 		boost::asio::ip::tcp::resolver resolver(io_pool);
 

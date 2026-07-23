@@ -20,7 +20,7 @@ namespace crawlspace {
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::connect(
-			const boost::urls::url& url) {
+			const boost::urls::url_view url) {
 
 		origin = url;
 
@@ -43,7 +43,7 @@ namespace crawlspace {
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::get(
-			const boost::urls::url& path) {
+			const boost::urls::url_view path) {
 
 		const auto result = boost::urls::parse_origin_form(path);
 		if(!result) co_return result.error();

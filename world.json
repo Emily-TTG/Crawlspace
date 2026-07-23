@@ -19,7 +19,8 @@
 		"xp-wallpaper": {
 			"location": "remote",
 			"format": "image/jpeg",
-			"source": "https://wallpaperaccess.com/full/2060550.jpg"
+			"source": "https://wallpaperaccess.com/full/2060550.jpg",
+			"lazy": true
 		},
 		"wood-material": {
 			"location": "remote",

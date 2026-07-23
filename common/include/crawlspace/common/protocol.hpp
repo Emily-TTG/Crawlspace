@@ -10,6 +10,7 @@
 namespace crawlspace::protocol {
 	static constexpr boost::asio::ip::port_type port = 2424;
 
+	// TODO(Emily): This is maybe too big?
 	static constexpr std::size_t datagram_max_size = 2048;
 
 	using network_uuid = std::array<std::byte, sizeof(boost::uuids::uuid)>;
@@ -19,6 +20,10 @@ namespace crawlspace::protocol {
 	using freeform_extent = std::uint16_t;
 
 	struct [[gnu::packed]] network_vec3 { float x, y, z; };
+
+	// TODO(Emily): Tag relevant packet types as client/server only.
+	// TODO(Emily): Migrate direct MP11 lists to in-struct type tags w/
+	//              reflection.
 
 	enum class packet_type : std::uint16_t {
 		null,
@@ -36,6 +41,12 @@ namespace crawlspace::protocol {
 
 		client_message,
 		broadcast_message,
+
+		request_world_join,
+		request_world_join_response,
+		request_world_join_failure,
+		request_world_asset,
+		request_world_asset_response,
 
 		add_player_entity,
 		update_entity_translation,
@@ -74,6 +85,7 @@ namespace crawlspace::protocol {
 	};
 
 	struct [[gnu::packed]] null {};
+
 	struct [[gnu::packed]] terminate {};
 
 	struct [[gnu::packed]] authorize {
@@ -103,6 +115,34 @@ namespace crawlspace::protocol {
 	struct [[gnu::packed]] broadcast_message {
 		network_uuid uuid;
 		freeform text;
+	};
+
+	struct [[gnu::packed]] request_world_join {
+		freeform url;
+	};
+
+	struct [[gnu::packed]] request_world_join_response {
+		authorization_tag token;
+		freeform proxied_url;
+	};
+
+	enum class request_world_join_failure_reason {
+		no_world_file,
+		unreachable,
+		malformed
+	};
+
+	struct [[gnu::packed]] request_world_join_failure {
+		request_world_join_failure_reason reason;
+	};
+
+	struct [[gnu::packed]] request_world_asset {
+		authorization_tag token;
+		freeform url;
+	};
+
+	struct [[gnu::packed]] request_world_asset_response {
+		freeform proxied_url;
 	};
 
 	struct [[gnu::packed]] add_player_entity {
@@ -140,6 +180,12 @@ namespace crawlspace::protocol {
 
 			CRAWLSPACE_PACKET_TYPE(client_message),
 			CRAWLSPACE_PACKET_TYPE(broadcast_message),
+
+			CRAWLSPACE_PACKET_TYPE(request_world_join),
+			CRAWLSPACE_PACKET_TYPE(request_world_join_response),
+			CRAWLSPACE_PACKET_TYPE(request_world_join_failure),
+			CRAWLSPACE_PACKET_TYPE(request_world_asset),
+			CRAWLSPACE_PACKET_TYPE(request_world_asset_response),
 
 			CRAWLSPACE_PACKET_TYPE(add_player_entity),
 			CRAWLSPACE_PACKET_TYPE(update_entity_translation)>;
@@ -197,6 +243,7 @@ namespace crawlspace::protocol {
 			client_message>;
 
 	template<typename type>
+	[[nodiscard]]
 	consteval bool has_freeform() {
 		bool found = false;
 		boost::pfr::for_each_field(
@@ -214,6 +261,7 @@ namespace crawlspace::protocol {
 	}
 
 	template<typename type>
+	[[nodiscard]]
 	const freeform& freeform_of(const type& packet) {
 		const freeform* result = nullptr;
 		boost::pfr::for_each_field(

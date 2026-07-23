@@ -36,10 +36,10 @@ namespace crawlspace {
 
 	public:
 		boost::asio::awaitable<boost::system::error_code> connect(
-				const boost::urls::url&);
+				boost::urls::url_view);
 
 		boost::asio::awaitable<boost::system::error_code> get(
-				const boost::urls::url&);
+				boost::urls::url_view);
 
 		// co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
 		boost::asio::awaitable<boost::system::error_code> read(

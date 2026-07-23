@@ -23,6 +23,7 @@ namespace crawlspace {
 			"invalid cryptographic request";
 
 	static constexpr std::uint64_t datagram_key_id = 1;
+	// ReSharper disable once CppTemplateArgumentsCanBeDeduced
 	static constexpr std::array<
 			char,
 			crypto_kdf_CONTEXTBYTES> datagram_context_string{ "crwl-dg" };
@@ -99,6 +100,7 @@ namespace crawlspace {
 			schedule_finish_secure = true;
 		}
 
+		// ReSharper disable once CppRedundantCastExpression
 		return static_cast<std::size_t>(decrypted_length);
 	}
 

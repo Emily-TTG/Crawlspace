@@ -28,7 +28,7 @@ namespace crawlspace::client {
 	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>&,
 			boost::asio::thread_pool&,
-			const boost::urls::url&);
+			boost::urls::url_view);
 
 	class client_session :
 			public session<client_session, net::reliable_transport> {
@@ -70,6 +70,8 @@ namespace crawlspace::client {
 		awaitable await_authorized();
 
 		awaitable send_message(std::string_view);
+
+		awaitable join_world(const boost::urls::url_view&);
 
 	protected:
 		[[gnu::used]]
