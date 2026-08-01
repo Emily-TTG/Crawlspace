@@ -123,12 +123,14 @@ namespace crawlspace::net {
 	using unreliable_transport = native_unreliable_transport;
 
 	using resolve_result = boost::outcome_v2::result<
-			boost::asio::ip::tcp::resolver::results_type,
+			std::vector<boost::asio::ip::tcp::endpoint>,
 			boost::system::error_code>;
 
 	[[nodiscard]]
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver&,
-			boost::urls::url_view,
-			boost::asio::ip::port_type);
+			const boost::urls::url&&,
+			boost::asio::ip::port_type,
+			const std::shared_ptr<spdlog::logger>&,
+			bool = true);
 }

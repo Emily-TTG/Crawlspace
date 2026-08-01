@@ -122,14 +122,14 @@ namespace crawlspace::protocol {
 	};
 
 	struct [[gnu::packed]] request_world_join_response {
-		authorization_tag token;
 		freeform proxied_url;
 	};
 
 	enum class request_world_join_failure_reason {
 		no_world_file,
 		unreachable,
-		malformed
+		malformed,
+		unsupported_scheme
 	};
 
 	struct [[gnu::packed]] request_world_join_failure {
@@ -137,7 +137,6 @@ namespace crawlspace::protocol {
 	};
 
 	struct [[gnu::packed]] request_world_asset {
-		authorization_tag token;
 		freeform url;
 	};
 
@@ -286,4 +285,7 @@ namespace crawlspace::protocol {
 
 	[[nodiscard]]
 	network_username to_network_username(std::string_view);
+
+	[[nodiscard]]
+	std::string_view string_from_freeform(std::span<const std::byte>);
 }

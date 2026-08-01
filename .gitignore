@@ -1,4 +1,7 @@
 cmake-build*/
 
+common/tool/ianagen/target/
+common/tool/ianagen/Cargo.lock
+
 .idea/
 .vs*/

@@ -12,7 +12,6 @@ namespace crawlspace::protocol {
 		return result;
 	}
 
-	[[nodiscard]]
 	boost::uuids::uuid from_network_uuid(const network_uuid& uuid) {
 		boost::uuids::uuid result{};
 		auto bytes = std::as_writable_bytes(std::span(&result, 1));
@@ -22,12 +21,20 @@ namespace crawlspace::protocol {
 		return result;
 	}
 
-	[[nodiscard]]
 	network_username to_network_username(const std::string_view username) {
 		network_username result{};
 
 		std::ranges::copy(username.begin(), username.end(), result.begin());
 
 		return result;
+	}
+
+	std::string_view string_from_freeform(
+			const std::span<const std::byte> freeform) {
+
+		return {
+				reinterpret_cast<const char*>(freeform.data()),
+				freeform.size()
+		};
 	}
 }

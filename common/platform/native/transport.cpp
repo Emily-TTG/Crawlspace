@@ -1,9 +1,13 @@
+#include <crawlspace/net/iana.inl>
 #include <crawlspace/net/transport.hpp>
 
 #include <boost/asio/read.hpp>
 #include <boost/asio/redirect_error.hpp>
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/asio/write.hpp>
+
+#include <boost/asio/ip/network_v4.hpp>
+#include <boost/asio/ip/network_v6.hpp>
 
 namespace crawlspace::net {
 	native_reliable_transport::native_reliable_transport(
@@ -176,10 +180,47 @@ namespace crawlspace::net {
 		return socket.is_open();
 	}
 
+	static bool is_forbidden(const boost::asio::ip::address& address) {
+		if(address.is_loopback() ||
+				address.is_multicast() ||
+				address.is_unspecified()) {
+
+			return true;
+		}
+
+		if(address.is_v6()) {
+			const auto& v6 = address.to_v6();
+
+			// Don't let people smuggle v4 through v6.
+			if(v6.is_v4_mapped()) {
+				return is_forbidden(boost::asio::ip::make_address_v4(
+						boost::asio::ip::v4_mapped,
+						v6));
+			}
+
+			if(v6.is_link_local()) return true;
+
+			const auto host = boost::asio::ip::make_network_v6(
+					address.to_v6(),
+					128);
+
+			return std::ranges::any_of(ipv6_blocks, [&](const auto& block) {
+					return host.is_subnet_of(block);
+			});
+		}
+
+		const auto host = make_network_v4(address.to_v4(), 32);
+		return std::ranges::any_of(ipv4_blocks, [&](const auto& block) {
+				return host.is_subnet_of(block);
+		});
+	}
+
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver& resolver,
-			const boost::urls::url_view url,
-			const boost::asio::ip::port_type default_port) {
+			const boost::urls::url&& url,
+			const boost::asio::ip::port_type default_port,
+			const std::shared_ptr<spdlog::logger>& logger,
+			const bool filter_endpoints) {
 
 		boost::system::error_code error{};
 
@@ -196,6 +237,26 @@ namespace crawlspace::net {
 
 		if(error) co_return error;
 
-		co_return resolved;
+		auto allowed = resolved
+				| std::views::transform([](const auto& entry) {
+					return entry.endpoint();
+				})
+				| std::views::filter([filter_endpoints](const auto& endpoint) {
+					return !filter_endpoints ||
+							!is_forbidden(endpoint.address());
+				})
+				| std::ranges::to<std::vector>();
+
+		if(allowed.empty()) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"resolving '{}' yielded no valid endpoints",
+					url.buffer());
+
+			co_return boost::system::errc::make_error_code(
+					boost::system::errc::operation_not_permitted);
+		}
+
+		co_return allowed;
 	}
 }

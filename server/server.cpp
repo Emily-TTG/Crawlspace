@@ -158,12 +158,45 @@ namespace crawlspace::server {
 			const protocol::client_message&,
 			const std::span<const std::byte> text) {
 
-		const std::string_view message(
-				reinterpret_cast<const char*>(text.data()),
-				text.size());
-
-		SPDLOG_LOGGER_INFO(logger, "{}", message);
+		SPDLOG_LOGGER_INFO(logger, "{}", protocol::string_from_freeform(text));
 		co_return;
+	}
+
+	awaitable server_session::handle(
+			const protocol::request_world_join&,
+			const std::span<const std::byte> url_data) {
+
+		const boost::system::result<boost::urls::url> url =
+				boost::urls::parse_uri(
+						protocol::string_from_freeform(url_data));
+
+		if(!url) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"malformed world url '{}'",
+					url->scheme());
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::request_world_join_failure_reason::malformed
+			});
+
+			co_return;
+		}
+
+		if(url->scheme_id() != boost::urls::scheme::http &&
+				url->scheme_id() != boost::urls::scheme::https) {
+
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"unsupported world url schema '{}'",
+					url->scheme());
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::request_world_join_failure_reason::unsupported_scheme
+			});
+
+			co_return;
+		}
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic

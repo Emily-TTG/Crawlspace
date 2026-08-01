@@ -36,7 +36,7 @@ int main() {
 			crawlspace::client::connect(
 					logger,
 					io_pool,
-					boost::urls::url("localhost")));
+					std::move(boost::urls::url("localhost"))));
 
 	// TODO(Emily): In future we can now have more async work during
 	//              resolve+connect.
@@ -64,6 +64,7 @@ int main() {
 				// co_await session->authorize_guest();
 				co_await session->await_authorized();
 				co_await session->send_message("Hello, world!");
+				co_await session->join_world("http://localhost/world.json");
 			});
 
 	io_pool.join();

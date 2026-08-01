@@ -143,6 +143,12 @@ namespace crawlspace::client {
 				std::span(message));
 	}
 
+	awaitable client_session::join_world(const boost::urls::url_view url) {
+		co_await send<protocol::request_world_join>(
+				{ { static_cast<protocol::freeform_extent>(url.size()) } },
+				std::span(url.buffer()));
+	}
+
 	// ReSharper disable once CppMemberFunctionMayBeStatic
 	awaitable client_session::handle(const protocol::null&) { // NOLINT(*-convert-member-functions-to-static)
 		co_return;

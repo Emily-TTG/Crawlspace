@@ -1,4 +1,19 @@
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/vendor)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/tool/ianagen)
+
+if(NOT EMSCRIPTEN)
+	set_property(
+			DIRECTORY APPEND
+			PROPERTY CMAKE_CONFIGURE_DEPENDS
+			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/net/iana.inl.in)
+
+	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net)
+	configure_iana(
+			"6e7260a37160b0a1709e8a98b9438046"
+			"ccdb9115643dfb882bdaa745ad3eb9ac"
+			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/net/iana.inl.in
+			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl)
+endif()
 
 add_library(common STATIC)
 
@@ -94,8 +109,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 
-		${CRAWLSPACE_COMMON_MIME_GRAMMAR}
-
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/web.hpp>)
 
@@ -110,6 +123,7 @@ target_sources(
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/transport.cpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/web.cpp>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl>
 
 		$<$<PLATFORM_ID:Windows>:${CRAWLSPACE_COMMON_WINDOWS}/error.cpp>)
 

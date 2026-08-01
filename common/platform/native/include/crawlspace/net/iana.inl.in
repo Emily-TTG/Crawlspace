@@ -1,0 +1,8 @@
+#pragma once
+
+#include <boost/asio/ip/network_v4.hpp>
+#include <boost/asio/ip/network_v6.hpp>
+
+namespace crawlspace::net {
+{{IANA}}
+}

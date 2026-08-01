@@ -8,14 +8,16 @@ namespace crawlspace::client {
 	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			const boost::urls::url_view url) {
+			const boost::urls::url&& url) {
 
 		boost::asio::ip::tcp::resolver resolver(io_pool);
 
 		const auto resolve_result = co_await net::resolve_url(
 				resolver,
-				url,
-				protocol::port);
+				std::move(url),
+				protocol::port,
+				logger,
+				false);
 
 		if(!resolve_result) co_return resolve_result.assume_error();
 

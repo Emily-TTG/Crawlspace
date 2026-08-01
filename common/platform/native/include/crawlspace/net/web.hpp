@@ -17,13 +17,18 @@ namespace crawlspace {
 	//              accidentally do a fetch not through the proxy.
 	class native_web_connection {
 	private:
+		std::shared_ptr<spdlog::logger> logger;
+
 		boost::beast::tcp_stream stream;
 		boost::urls::url origin;
 
 		strand_type strand;
 
 	public:
-		explicit native_web_connection(boost::asio::thread_pool&);
+		explicit native_web_connection(
+				const std::shared_ptr<spdlog::logger>&,
+				boost::asio::thread_pool&);
+
 		~native_web_connection();
 
 		native_web_connection(native_web_connection&&) noexcept;

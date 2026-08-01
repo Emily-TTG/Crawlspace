@@ -9,7 +9,9 @@
 
 namespace crawlspace {
 	native_web_connection::native_web_connection(
+			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool) :
+			logger(logger),
 			stream(io_pool),
 			strand(io_pool.get_executor()) {}
 
@@ -22,11 +24,23 @@ namespace crawlspace {
 			native_web_connection::connect(
 			const boost::urls::url_view url) {
 
+		if(url.scheme_id() != boost::urls::scheme::http &&
+				url.scheme_id() != boost::urls::scheme::https) {
+
+			co_return boost::system::errc::make_error_code(
+					boost::system::errc::no_protocol_option);
+		}
+
 		origin = url;
 
 		boost::asio::ip::tcp::resolver resolver(stream.get_executor());
 
-		const auto result = co_await net::resolve_url(resolver, url, 80);
+		const auto result = co_await net::resolve_url(
+				resolver,
+				url,
+				url.scheme_id() == boost::urls::scheme::http ? 80 : 443,
+				logger);
+
 		if(!result) co_return result.assume_error();
 
 		boost::system::error_code error{};
