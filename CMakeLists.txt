@@ -22,7 +22,7 @@ set(CRAWLSPACE_USERNAME_MAX "32" CACHE STRING "The maximum username length")
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-function(default_options TARGET)
+function(crawlspace_default_options TARGET)
 	if(${CRAWLSPACE_STRICT_DIAGNOSTICS})
 		c_strict_diagnostics(${TARGET})
 	endif()

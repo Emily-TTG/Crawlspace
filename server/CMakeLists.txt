@@ -17,7 +17,7 @@ configure_file(
 
 add_executable(server)
 
-default_options(server)
+crawlspace_default_options(server)
 
 target_link_libraries(server PRIVATE common)
 target_link_libraries(server PRIVATE SQLiteCpp isocline)

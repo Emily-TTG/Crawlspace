@@ -18,7 +18,7 @@ endif()
 add_library(common STATIC)
 
 target_compile_features(common PUBLIC cxx_std_23)
-default_options(common)
+crawlspace_default_options(common)
 
 target_precompile_headers(
 		common PUBLIC

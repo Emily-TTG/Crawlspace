@@ -2,7 +2,7 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/vendor)
 
 add_executable(client WIN32)
 
-default_options(client)
+crawlspace_default_options(client)
 
 target_link_libraries(client PRIVATE common)
 target_link_libraries(client PRIVATE OgreMain SDL3::SDL3-static)
