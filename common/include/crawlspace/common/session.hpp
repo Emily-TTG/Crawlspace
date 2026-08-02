@@ -58,6 +58,12 @@ namespace crawlspace {
 	class session : public std::enable_shared_from_this<child> {
 		friend child;
 
+		enum class session_stage {
+			idle,
+			joining_world,
+			in_world
+		};
+
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
 
@@ -76,6 +82,8 @@ namespace crawlspace {
 
 		bool authorized;
 		bool guest;
+
+		session_stage stage;
 
 	protected:
 		session(

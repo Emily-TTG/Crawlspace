@@ -38,19 +38,21 @@ set(CRAWLSPACE_SERVER_WINDOWS ${CMAKE_CURRENT_LIST_DIR}/platform/windows)
 
 target_sources(
 		server PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/console.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/database.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/datagram.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/console.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/providers.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/state.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/server.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/sinks.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/sinks.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/world.hpp
 
+		${CMAKE_CURRENT_LIST_DIR}/console.cpp
 		${CMAKE_CURRENT_LIST_DIR}/database.cpp
 		${CMAKE_CURRENT_LIST_DIR}/datagram.cpp
-		${CMAKE_CURRENT_LIST_DIR}/console.cpp
 		${CMAKE_CURRENT_LIST_DIR}/main.cpp
+		${CMAKE_CURRENT_LIST_DIR}/providers.cpp
 		${CMAKE_CURRENT_LIST_DIR}/server.cpp
 		${CMAKE_CURRENT_LIST_DIR}/world.cpp
 

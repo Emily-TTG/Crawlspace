@@ -26,7 +26,23 @@ target_precompile_headers(
 
 target_link_libraries(
 		common PUBLIC
-		Boost::asio Boost::beast Boost::container Boost::function_types Boost::fusion Boost::json Boost::lockfree Boost::mp11 Boost::outcome Boost::pfr Boost::spirit_x4 Boost::type_index Boost::unordered Boost::url Boost::uuid
+		Boost::asio
+		Boost::beast
+		Boost::container
+		Boost::function_types
+		Boost::fusion
+		Boost::json
+		Boost::lockfree
+		Boost::mp11
+		Boost::outcome
+		Boost::pfr
+		Boost::poly_collection
+		Boost::spirit_x4
+		Boost::type_index
+		Boost::unordered
+		Boost::url
+		Boost::uuid
+
 		abnf2spirit::mime
 		EnTT::EnTT
 		frozen::frozen

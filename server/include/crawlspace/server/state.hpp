@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/server/providers.hpp>
 #include <crawlspace/server/world.hpp>
 
 #include <crawlspace/common/log.hpp>
@@ -27,5 +28,7 @@ namespace crawlspace::server {
 		boost::unordered::pmr::concurrent_flat_map<boost::uuids::uuid, std::shared_ptr<server_session>> sessions;
 
 		boost::uuids::random_generator uuid_generator;
+
+		std::unique_ptr<web_proxy_provider> web_proxy;
 	};
 }

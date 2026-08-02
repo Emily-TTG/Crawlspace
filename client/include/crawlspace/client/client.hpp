@@ -3,6 +3,7 @@
 #include <crawlspace/common/session.hpp>
 
 #include <crawlspace/net/transport.hpp>
+#include <crawlspace/net/web.hpp>
 
 #include <boost/asio/awaitable.hpp>
 
@@ -49,6 +50,10 @@ namespace crawlspace::client {
 
 		bool datagram_active;
 
+		boost::unordered::unordered_flat_map<
+				boost::urls::url,
+				web_connection> web_connections;
+
 	public:
 		client_session(
 				const std::shared_ptr<spdlog::logger>&,
@@ -72,6 +77,7 @@ namespace crawlspace::client {
 		awaitable send_message(std::string_view);
 
 		awaitable join_world(boost::urls::url_view);
+		awaitable leave_world();
 
 	protected:
 		[[gnu::used]]
@@ -85,6 +91,14 @@ namespace crawlspace::client {
 
 		[[gnu::used]]
 		awaitable handle(const protocol::terminate&);
+
+		[[gnu::used]]
+		awaitable handle(const protocol::request_world_join_failure&);
+
+		[[gnu::used]]
+		awaitable handle(
+				const protocol::request_world_join_response&,
+				std::span<const std::byte>);
 	};
 }
 

@@ -9,7 +9,10 @@
 #include <boost/asio/post.hpp>
 
 #include <isocline.h>
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
 #include <isocline/src/completions.h>
+#pragma clang diagnostic pop
 
 namespace crawlspace::server {
 	void console::adapt_completer(
@@ -155,8 +158,8 @@ done:
 		const char* input = completion->input;
 
 		const std::string_view prefix(input, static_cast<std::size_t>(cursor));
-		const auto word_index = std::ranges::count_if(
-				std::views::iota(1zu, prefix.size()),
+		const auto word_index = prefix.empty() ? 0 : std::ranges::count_if(
+				std::views::iota(1u, prefix.size()),
 				[&](const std::size_t i) {
 					return prefix[i - 1] != ' ' && prefix[i] == ' ';
 				});

@@ -11,6 +11,20 @@
 
 #include <sodium.h>
 
+namespace crawlspace::server {
+	class null_web_proxy : public web_proxy_provider {
+	public:
+		boost::urls::url proxy_url(boost::urls::url_view) override;
+	};
+
+	boost::urls::url null_web_proxy::proxy_url(
+			const boost::urls::url_view view) {
+
+		return { view };
+	}
+}
+
+
 int main() {
 	ic_init(false);
 	ic_set_history(nullptr, -1);
@@ -46,22 +60,9 @@ int main() {
 			.loaded_worlds = {},
 			.client_worlds = {},
 			.sessions = {},
-			.uuid_generator = {}
+			.uuid_generator = {},
+			.web_proxy = std::make_unique<crawlspace::server::null_web_proxy>()
 	};
-
-	constexpr auto content_type = "Content-Type: text/plain; charset=utf-8";
-	const auto result = abnf2spirit::mime::parse(content_type);
-	if(!result) {
-		std::print("failed to parse mime '{}'\n", content_type);
-		std::abort();
-	}
-
-	std::print("parsed mime '{}'\n", content_type);
-	std::print("type '{}'\n", result.value().type);
-	std::print("parameters:\n");
-	for(auto [ key, value ] : result.value().parameters) {
-		std::print("\t'{}': '{}'\n",  key, value);
-	}
 
 	state.database = std::make_unique<crawlspace::server::database>(
 			io_pool,

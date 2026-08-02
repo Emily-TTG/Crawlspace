@@ -41,7 +41,8 @@ namespace crawlspace {
 			schedule_finish_secure(false),
 			notify_on_close(false),
 			authorized(false),
-			guest(false) {}
+			guest(false),
+			stage(session_stage::idle) {}
 
 	template<typename child, typename transport>
 	session<child, transport>::~session() = default;
@@ -505,6 +506,8 @@ namespace crawlspace {
 		}
 
 		reliable.close();
+
+		SPDLOG_LOGGER_INFO(logger, "terminated connection");
 	}
 
 	template<typename child, typename transport>
@@ -522,6 +525,7 @@ namespace crawlspace {
 						buffer,
 						get_transfer_size<protocol::packet_header>())) {
 
+					notify_on_close = false;
 					break;
 				}
 
@@ -532,6 +536,8 @@ namespace crawlspace {
 			}
 		}
 		catch(const boost::system::system_error& error) {
+			notify_on_close = false;
+
 			if(error.code() != boost::asio::error::operation_aborted &&
 					error.code() != boost::asio::error::eof) {
 

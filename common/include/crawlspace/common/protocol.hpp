@@ -47,6 +47,7 @@ namespace crawlspace::protocol {
 		request_world_join_failure,
 		request_world_asset,
 		request_world_asset_response,
+		leave_world,
 
 		add_player_entity,
 		update_entity_translation,
@@ -144,6 +145,8 @@ namespace crawlspace::protocol {
 		freeform proxied_url;
 	};
 
+	struct [[gnu::packed]] leave_world {};
+
 	struct [[gnu::packed]] add_player_entity {
 		network_entity entity;
 		component::transform<network_vec3> transform;
@@ -185,18 +188,25 @@ namespace crawlspace::protocol {
 			CRAWLSPACE_PACKET_TYPE(request_world_join_failure),
 			CRAWLSPACE_PACKET_TYPE(request_world_asset),
 			CRAWLSPACE_PACKET_TYPE(request_world_asset_response),
+			CRAWLSPACE_PACKET_TYPE(leave_world),
 
 			CRAWLSPACE_PACKET_TYPE(add_player_entity),
 			CRAWLSPACE_PACKET_TYPE(update_entity_translation)>;
 #undef CRAWLSPACE_PACKET_TYPE
 
 	template<packet_type type>
-	using data_from_type = boost::mp11::mp_second<boost::mp11::mp_map_find<packet_types, packet_type_int<type>>>;
+	using data_from_type = boost::mp11::mp_second<boost::mp11::mp_map_find<
+			packet_types,
+			packet_type_int<type>>>;
 
 	template<typename pair>
-	using swap_pair = boost::mp11::mp_list<boost::mp11::mp_second<pair>, boost::mp11::mp_first<pair>>;
+	using swap_pair = boost::mp11::mp_list<
+			boost::mp11::mp_second<pair>,
+			boost::mp11::mp_first<pair>>;
 
-	using reverse_packet_types = boost::mp11::mp_transform<swap_pair, packet_types>;
+	using reverse_packet_types = boost::mp11::mp_transform<
+			swap_pair,
+			packet_types>;
 
 	template<typename data>
 	inline constexpr auto type_from_data = magic_enum::enum_cast<packet_type>(

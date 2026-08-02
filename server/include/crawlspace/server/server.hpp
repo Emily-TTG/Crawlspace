@@ -22,12 +22,6 @@ namespace crawlspace::server {
 		using session::handle;
 		using session::consume_datagram;
 
-		enum class session_stage {
-			idle,
-			joining_world,
-			in_world
-		};
-
 	private:
 		server_state& state;
 		datagram_listener& listener;
@@ -35,8 +29,6 @@ namespace crawlspace::server {
 		boost::uuids::uuid uuid;
 
 		boost::asio::ip::udp::endpoint datagram_endpoint;
-
-		session_stage stage;
 
 	public:
 		server_session(

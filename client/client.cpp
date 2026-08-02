@@ -149,6 +149,13 @@ namespace crawlspace::client {
 				std::span(url.buffer()));
 	}
 
+	awaitable client_session::leave_world() {
+		stage = session_stage::idle;
+
+		web_connections.clear();
+		co_await send<protocol::leave_world>({});
+	}
+
 	// ReSharper disable once CppMemberFunctionMayBeStatic
 	awaitable client_session::handle(const protocol::null&) { // NOLINT(*-convert-member-functions-to-static)
 		co_return;
@@ -182,11 +189,34 @@ namespace crawlspace::client {
 		co_return;
 	}
 
-	awaitable client_session::handle(
-			const protocol::terminate&) {
-
+	awaitable client_session::handle(const protocol::terminate&) {
 		SPDLOG_LOGGER_INFO(logger, "server terminated connection");
 
 		co_await close();
+	}
+
+	awaitable client_session::handle(
+			const protocol::request_world_join_failure& failure) {
+
+		SPDLOG_LOGGER_ERROR(
+				logger,
+				"failed to join world: {}",
+				magic_enum::enum_name(failure.reason));
+
+		co_return;
+	}
+
+	awaitable client_session::handle(
+			const protocol::request_world_join_response&,
+			const std::span<const std::byte> proxied_url) {
+
+		stage = session_stage::joining_world;
+
+		SPDLOG_LOGGER_TRACE(
+				logger,
+				"fetching world data from '{}'...",
+				protocol::string_from_freeform(proxied_url));
+
+		co_return;
 	}
 }

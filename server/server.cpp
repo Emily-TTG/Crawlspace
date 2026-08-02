@@ -197,6 +197,18 @@ namespace crawlspace::server {
 
 			co_return;
 		}
+
+		stage = session_stage::joining_world;
+
+		const auto proxied = state.web_proxy->proxy_url(url.unsafe_value());
+		co_await send<protocol::request_world_join_response>(
+				{
+						{
+								static_cast<protocol::freeform_extent>(
+										proxied.size())
+						}
+				},
+				std::span(proxied.buffer()));
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
@@ -224,6 +236,7 @@ namespace crawlspace::server {
 					port,
 					state,
 					datagram_concurrency),
+			// TODO(Emily): Redirect `SIGINT` to cancel current command.
 			signal_set(io_pool, SIGINT, SIGTERM) {
 
 		apply_logger_defaults(server_logger, state.config);

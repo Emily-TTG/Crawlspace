@@ -1,6 +1,24 @@
 set(BUILD_SHARED_LIBS OFF)
 
-set(BOOST_INCLUDE_LIBRARIES asio beast container function_types fusion json lockfree mp11 outcome pfr type_index unordered url uuid variant)
+set(
+		BOOST_INCLUDE_LIBRARIES
+		asio
+		beast
+		container
+		function_types
+		fusion
+		json
+		lockfree
+		mp11
+		outcome
+		pfr
+		poly_collection
+		type_index
+		unordered
+		url
+		uuid
+		variant)
+
 set(BOOST_RUNTIME_LINK static)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/boost SYSTEM)
 
