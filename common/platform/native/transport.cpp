@@ -78,6 +78,12 @@ namespace crawlspace::net {
 		return socket.remote_endpoint();
 	}
 
+	boost::asio::thread_pool& native_reliable_transport::get_executor() {
+		return static_cast<boost::asio::thread_pool&>(boost::asio::query(
+				socket.get_executor(),
+				boost::asio::execution::context));
+	}
+
 	native_unreliable_transport::native_unreliable_transport(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool) :

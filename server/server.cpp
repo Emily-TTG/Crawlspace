@@ -4,6 +4,7 @@
 
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
+#include <crawlspace/common/net.hpp>
 #include <crawlspace/common/session.inl>
 
 #include <boost/asio/thread_pool.hpp>
@@ -12,7 +13,9 @@
 #include <boost/uuid/uuid_io.hpp>
 
 namespace crawlspace {
-	template class session<server::server_session, net::native_reliable_transport>;
+	template class session<
+			server::server_session,
+			net::native_reliable_transport>;
 }
 
 namespace crawlspace::server {
@@ -166,18 +169,20 @@ namespace crawlspace::server {
 			const protocol::request_world_join&,
 			const std::span<const std::byte> url_data) {
 
+		const auto url_string = protocol::string_from_freeform(url_data);
+
 		const boost::system::result<boost::urls::url> url =
-				boost::urls::parse_uri(
-						protocol::string_from_freeform(url_data));
+				boost::urls::parse_uri(url_string);
 
 		if(!url) {
 			SPDLOG_LOGGER_ERROR(
 					logger,
-					"malformed world url '{}'",
-					url->scheme());
+					"malformed world url '{}': {}",
+					url_string,
+					url.error().to_string());
 
 			co_await send<protocol::request_world_join_failure>({
-					protocol::request_world_join_failure_reason::malformed
+					protocol::world_join_failure_reason::malformed
 			});
 
 			co_return;
@@ -192,23 +197,59 @@ namespace crawlspace::server {
 					url->scheme());
 
 			co_await send<protocol::request_world_join_failure>({
-					protocol::request_world_join_failure_reason::unsupported_scheme
+					protocol::world_join_failure_reason::unsupported_scheme
 			});
 
 			co_return;
 		}
 
+		const auto proxied = state.web_proxy->proxy_url(url.unsafe_value());
+		if(!proxied) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"failed to produce proxy url for '{}': {}",
+					url.unsafe_value().buffer(),
+					proxied.assume_error().to_string());
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::world_join_failure_reason::internal_server_error
+			});
+
+			co_return;
+		}
+
+		boost::urls::url world_manifest_connection_key =
+				normalize_connection_key(proxied.assume_value());
+
+		std::shared_ptr<web_connection> world_manifest_connection{};
+		const bool inserted = state.web_connections.try_emplace_and_visit(
+				world_manifest_connection_key,
+				[&](auto& pair) {
+					pair.second = std::make_shared<web_connection>(
+							logger,
+							reliable.get_executor());
+
+					world_manifest_connection = pair.second;
+				},
+				[&](auto& pair) {
+					world_manifest_connection = pair.second;
+				});
+
+		if(inserted) {
+			world_manifest_connection->dispatch_connect(std::move(
+					world_manifest_connection_key));
+		}
+
 		stage = session_stage::joining_world;
 
-		const auto proxied = state.web_proxy->proxy_url(url.unsafe_value());
 		co_await send<protocol::request_world_join_response>(
 				{
 						{
 								static_cast<protocol::freeform_extent>(
-										proxied.size())
+										proxied.assume_value().size())
 						}
 				},
-				std::span(proxied.buffer()));
+				std::span(proxied.assume_value().buffer()));
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic

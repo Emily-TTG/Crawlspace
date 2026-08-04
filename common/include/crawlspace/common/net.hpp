@@ -1,7 +1,7 @@
 #pragma once
 
-#include <boost/asio/awaitable.hpp>
+#include <boost/url/url.hpp>
 
 namespace crawlspace {
-	using awaitable = boost::asio::awaitable<void>;
+	boost::urls::url normalize_connection_key(const boost::urls::url_view&);
 }

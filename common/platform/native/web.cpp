@@ -2,6 +2,11 @@
 
 #include <crawlspace/net/transport.hpp>
 
+#include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
+#include <crawlspace/common/net.hpp>
+
+#include <boost/asio/as_tuple.hpp>
 #include <boost/asio/redirect_error.hpp>
 #include <boost/asio/use_awaitable.hpp>
 
@@ -13,12 +18,33 @@ namespace crawlspace {
 			boost::asio::thread_pool& io_pool) :
 			logger(logger),
 			stream(io_pool),
-			strand(io_pool.get_executor()) {}
+			strand(io_pool.get_executor()),
+			connect_block(
+					strand,
+					std::chrono::steady_clock::time_point::max()),
+			connect_result(std::nullopt) {}
 
 	native_web_connection::~native_web_connection() = default;
 
 	native_web_connection::native_web_connection(
 			web_connection&&) noexcept = default;
+
+	boost::asio::awaitable<boost::system::error_code>
+			native_web_connection::block_until_connect() {
+
+		while(!connect_result) {
+			co_await connect_block.async_wait(
+					boost::asio::as_tuple(boost::asio::use_awaitable));
+
+			if((co_await boost::asio::this_coro::cancellation_state).cancelled()
+					!= boost::asio::cancellation_type::none) {
+
+				co_return boost::asio::error::operation_aborted;
+			}
+		}
+
+		co_return *connect_result;
+	}
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::connect(
@@ -55,26 +81,63 @@ namespace crawlspace {
 		co_return boost::system::error_code{};
 	}
 
+	void native_web_connection::dispatch_connect(
+			boost::urls::url&& url) {
+
+		coroutine::spawn_detached(
+				strand,
+				[](auto self, boost::urls::url target) -> awaitable {
+					self->connect_result = co_await self->connect(target);
+					self->connect_block.cancel();
+				}(shared_from_this(), std::move(url)));
+	}
+
+	boost::asio::awaitable<boost::system::error_code>
+			native_web_connection::await_connect() {
+
+		co_return co_await coroutine::spawn_awaitable(
+				strand,
+				block_until_connect());
+	}
+
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::get(
 			const boost::urls::url_view path) {
 
-		const auto result = boost::urls::parse_origin_form(path);
-		if(!result) co_return result.error();
+		if(path.has_scheme() || path.has_authority()) {
+			if(!path.has_scheme() ||
+					normalize_connection_key(path) != origin) {
+
+				co_return application_error(
+						application_error_code::url_origin_mismatch);
+			}
+		}
+
+		std::string target(path.encoded_target());
+		if(!target.starts_with("/")) target = "/" + target;
 
 		boost::beast::http::request<boost::beast::http::string_body> request{
 				boost::beast::http::verb::get,
-				result.unsafe_value(),
+				target,
 				11
 		};
 
-		request.set(boost::beast::http::field::host, origin.host_address());
+		request.set(
+				boost::beast::http::field::host,
+				origin.encoded_host_and_port());
+
 		request.set(
 				boost::beast::http::field::user_agent,
 				"crawlspace/asset-fetch");
 
-		co_await boost::beast::http::async_write(stream, request);
+		boost::system::error_code error{};
+		co_await boost::beast::http::async_write(
+				stream,
+				request,
+				boost::asio::redirect_error(
+						boost::asio::use_awaitable,
+						error));
 
-		co_return boost::system::error_code{};
+		co_return error;
 	}
 }

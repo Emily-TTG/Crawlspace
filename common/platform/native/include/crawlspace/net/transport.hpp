@@ -1,6 +1,6 @@
 #pragma once
 
-#include <crawlspace/common/net.hpp>
+#include <crawlspace/common/async.hpp>
 
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
@@ -50,6 +50,9 @@ namespace crawlspace::net {
 
 		[[nodiscard]]
 		boost::asio::ip::tcp::endpoint get_remote_endpoint() const;
+
+		[[nodiscard]]
+		boost::asio::thread_pool& get_executor();
 	};
 
 	class native_unreliable_transport {

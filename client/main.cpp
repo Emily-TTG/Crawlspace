@@ -1,7 +1,6 @@
 #include <crawlspace/client/client.hpp>
 
 #include <crawlspace/common/async.inl>
-#include <crawlspace/common/protocol.hpp>
 #include <crawlspace/common/log.hpp>
 
 #include <boost/asio/thread_pool.hpp>
@@ -13,6 +12,8 @@
 #include <sodium.h>
 
 int main() {
+	using namespace crawlspace;
+
 	if(sodium_init() == -1) {
 		throw std::runtime_error("failed to initialize libsodium");
 	}
@@ -21,19 +22,19 @@ int main() {
 			std::make_shared<spdlog::sinks::stdout_sink_mt>()
 	};
 
-	const crawlspace::logger_config settings{
+	const logger_config settings{
 			.sinks = sinks,
 			.pattern = "[%Y-%m-%d %H:%M:%S.%e] [%n] [%l] [%@] %!(): %v"
 	};
 
 	const auto logger = std::make_shared<spdlog::logger>("client");
-	crawlspace::apply_logger_defaults(logger, settings);
+	apply_logger_defaults(logger, settings);
 
 	boost::asio::thread_pool io_pool{};
 
-	auto connect_future = crawlspace::coroutine::spawn_future(
+	auto connect_future = coroutine::spawn_future(
 			io_pool,
-			crawlspace::client::connect(
+			client::connect(
 					logger,
 					io_pool,
 					std::move(boost::urls::url("localhost"))));
@@ -50,21 +51,22 @@ int main() {
 				result.assume_error().message()));
 	}
 
-	const auto session = std::make_shared<crawlspace::client::client_session>(
+	const auto session = std::make_shared<client::client_session>(
 			logger,
 			io_pool,
 			std::move(result.assume_value()));
 
-	crawlspace::coroutine::spawn_detached(io_pool, session->listen());
+	coroutine::spawn_detached(io_pool, session->listen());
 
-	crawlspace::coroutine::spawn_detached(
+	coroutine::spawn_detached(
 			io_pool,
-			[&] -> crawlspace::awaitable {
+			[&] -> awaitable {
 				co_await session->authorize("user", "password");
 				// co_await session->authorize_guest();
 				co_await session->await_authorized();
 				co_await session->send_message("Hello, world!");
-				co_await session->join_world("http://localhost/world.json");
+				co_await session->join_world(
+						"http://localhost:8000/world.json");
 			});
 
 	io_pool.join();

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/net.hpp>
-
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
 #include <boost/asio/thread_pool.hpp>

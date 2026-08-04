@@ -15,7 +15,9 @@ namespace boost::asio {
 namespace crawlspace {
 	// TODO(Emily): Build the optional proxy into this layer so we can never
 	//              accidentally do a fetch not through the proxy.
-	class native_web_connection {
+	class native_web_connection :
+			public std::enable_shared_from_this<native_web_connection> {
+
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
@@ -23,6 +25,9 @@ namespace crawlspace {
 		boost::urls::url origin;
 
 		strand_type strand;
+
+		boost::asio::steady_timer connect_block;
+		std::optional<boost::system::error_code> connect_result;
 
 	public:
 		explicit native_web_connection(
@@ -39,9 +44,16 @@ namespace crawlspace {
 		native_web_connection& operator=(
 				const native_web_connection&) noexcept = delete;
 
+	private:
+		boost::asio::awaitable<boost::system::error_code>
+				block_until_connect();
+
 	public:
 		boost::asio::awaitable<boost::system::error_code> connect(
 				boost::urls::url_view);
+
+		void dispatch_connect(boost::urls::url&&);
+		boost::asio::awaitable<boost::system::error_code> await_connect();
 
 		boost::asio::awaitable<boost::system::error_code> get(
 				boost::urls::url_view);

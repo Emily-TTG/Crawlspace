@@ -126,15 +126,16 @@ namespace crawlspace::protocol {
 		freeform proxied_url;
 	};
 
-	enum class request_world_join_failure_reason {
+	enum class world_join_failure_reason {
 		no_world_file,
 		unreachable,
 		malformed,
-		unsupported_scheme
+		unsupported_scheme,
+		internal_server_error
 	};
 
 	struct [[gnu::packed]] request_world_join_failure {
-		request_world_join_failure_reason reason;
+		world_join_failure_reason reason;
 	};
 
 	struct [[gnu::packed]] request_world_asset {

@@ -4,7 +4,6 @@
 
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
-#include <crawlspace/common/net.hpp>
 
 #include <crawlspace/net/transport.hpp>
 

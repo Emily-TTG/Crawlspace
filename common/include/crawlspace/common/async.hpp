@@ -10,6 +10,8 @@ namespace crawlspace {
 	using strand_type = boost::asio::strand<
 			boost::asio::thread_pool::executor_type>;
 
+	using awaitable = boost::asio::awaitable<void>;
+
 	class coroutine {
 	private:
 		template<

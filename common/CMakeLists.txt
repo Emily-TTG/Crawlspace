@@ -123,6 +123,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>
@@ -132,7 +133,9 @@ target_sources(
 		common PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
+		${CMAKE_CURRENT_LIST_DIR}/net.cpp
 		${CMAKE_CURRENT_LIST_DIR}/protocol.cpp
+		${CMAKE_CURRENT_LIST_DIR}/url.cpp
 		${CMAKE_CURRENT_LIST_DIR}/world.cpp
 
 		$<$<NOT:$<PLATFORM_ID:Windows>>:${CRAWLSPACE_COMMON_UNIX}/error.cpp>

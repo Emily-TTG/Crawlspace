@@ -12,20 +12,36 @@
 #include <sodium.h>
 
 namespace crawlspace::server {
-	class null_web_proxy : public web_proxy_provider {
+	class null_web_proxy_provider : public web_proxy_provider {
 	public:
-		boost::urls::url proxy_url(boost::urls::url_view) override;
+		boost::outcome_v2::result<boost::urls::url> proxy_url(
+				boost::urls::url_view) override;
 	};
 
-	boost::urls::url null_web_proxy::proxy_url(
-			const boost::urls::url_view view) {
+	class null_world_location_provider : public world_location_provider {
+	public:
+		boost::outcome_v2::result<std::optional<boost::urls::url>>
+				world_location(boost::urls::url_view) override;
+	};
 
-		return { view };
+	boost::outcome_v2::result<boost::urls::url>
+			null_web_proxy_provider::proxy_url(
+			const boost::urls::url_view url) {
+
+		return { url };
+	}
+
+	boost::outcome_v2::result<std::optional<boost::urls::url>>
+			null_world_location_provider::world_location(
+			boost::urls::url_view url) {
+
+		return { std::nullopt };
 	}
 }
 
-
 int main() {
+	using namespace crawlspace;
+
 	ic_init(false);
 	ic_set_history(nullptr, -1);
 
@@ -34,7 +50,7 @@ int main() {
 	}
 
 	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
-			std::make_shared<crawlspace::server::isocline_sink_mt>()
+			std::make_shared<server::isocline_sink_mt>()
 	};
 
 	const auto io_threads = std::max(
@@ -46,7 +62,7 @@ int main() {
 	constexpr auto pattern =
 			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)";
 
-	crawlspace::server::server_state state{
+	server::server_state state{
 			.generic_pool = tbb::task_arena(std::max<int>(
 					std::thread::hardware_concurrency() - io_threads,
 					1)),
@@ -61,18 +77,18 @@ int main() {
 			.client_worlds = {},
 			.sessions = {},
 			.uuid_generator = {},
-			.web_proxy = std::make_unique<crawlspace::server::null_web_proxy>()
+			.web_proxy = std::make_unique<server::null_web_proxy_provider>()
 	};
 
-	state.database = std::make_unique<crawlspace::server::database>(
+	state.database = std::make_unique<server::database>(
 			io_pool,
 			state,
 			"crawlspace.db");
 
-	crawlspace::server::server server(io_pool, state, 2424, io_threads);
+	server::server server(io_pool, state, 2424, io_threads);
 	server.listen();
 
-	crawlspace::server::console console(io_pool, state, server);
+	server::console console(io_pool, state, server);
 	console.start();
 
 	io_pool.join();
