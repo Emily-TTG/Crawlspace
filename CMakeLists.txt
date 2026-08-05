@@ -12,20 +12,39 @@ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 cmake_policy(SET CMP0077 NEW)
 
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/Diagnostics.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/Math.cmake)
+
+enable_fast_math()
+
+set(CRAWLSPACE_RELEASE_CONFIGS "Release,RelWithDebInfo,MinSizeRel")
+set(CRAWLSPACE_DEBUG_CONFIGS "Debug")
 
 include(CheckCSourceCompiles)
+include(CheckIPOSupported)
+
+check_ipo_supported()
 
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
 option(CRAWLSPACE_APPLE_X86 "Enable x86-specific options on Apple targets" OFF)
 set(CRAWLSPACE_USERNAME_MAX "32" CACHE STRING "The maximum username length")
 
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(
+		CMAKE_MSVC_RUNTIME_LIBRARY
+		"MultiThreaded$<$<CONFIG:${CRAWLSPACE_DEBUG_CONFIGS}>:Debug>")
 
 function(crawlspace_default_options TARGET)
+	target_compile_options(${TARGET} PRIVATE
+			"$<$<CONFIG:${CRAWLSPACE_RELEASE_CONFIGS}>:-fomit-frame-pointer>")
+
 	if(${CRAWLSPACE_STRICT_DIAGNOSTICS})
 		c_strict_diagnostics(${TARGET})
 	endif()
+
+	set_target_properties(${TARGET} PROPERTIES
+			INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+			INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
+			INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE)
 
 	target_compile_options(
 			${TARGET} PRIVATE
