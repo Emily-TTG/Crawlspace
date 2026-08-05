@@ -1,6 +1,45 @@
 #include <crawlspace/common/error.hpp>
 
+#include <magic_enum/magic_enum_utility.hpp>
+
 namespace crawlspace {
+	constexpr std::size_t error_description_width = [] {
+		std::size_t width = 0;
+
+		for(const auto name :
+				magic_enum::enum_names<application_error_code>()) {
+
+			if(name.size() > width) width = name.size();
+		}
+
+		return width + 1;
+	}();
+
+	constexpr auto error_descriptions =
+			magic_enum::enum_for_each<application_error_code>(
+					[]<typename value>(const value) {
+						constexpr auto name =
+								magic_enum::enum_name<value::value>();
+
+						std::array<char, error_description_width> buffer{};
+
+						for(std::size_t i = 0; i < name.size(); ++i) {
+							buffer[i] = name[i] == '_' ? ' ' : name[i];
+						}
+
+						return buffer;
+					});
+
+	static constexpr const char* error_enum_to_description(
+			const int value) noexcept {
+
+		const auto index = magic_enum::enum_index(
+				static_cast<application_error_code>(value));
+
+		return index ? error_descriptions[*index].data() : "unknown error";
+	}
+
+	// ReSharper disable once CppUseInternalLinkage
 	class application_category final : public boost::system::error_category {
 	public:
 		constexpr application_category() noexcept :
@@ -10,18 +49,16 @@ namespace crawlspace {
 			return "crawlspace";
 		}
 
-		std::string message(int ev) const override {
-			switch(static_cast<application_error_code>(ev)) {
-				case application_error_code::success: {
-					return "success";
-				}
+		std::string message(const int value) const override {
+			return error_enum_to_description(value);
+		}
 
-				case application_error_code::url_origin_mismatch: {
-					return "url origin mismatch";
-				}
-			}
+		const char* message(
+				const int value,
+				char*,
+				std::size_t) const noexcept override {
 
-			return "unknown error";
+			return error_enum_to_description(value);
 		}
 	};
 
@@ -30,17 +67,19 @@ namespace crawlspace {
 	boost::system::error_code application_error(
 			const application_error_code code) {
 
-		return boost::system::error_code(
+		return {
 				static_cast<int>(code),
-				application_category_instance);
+				application_category_instance
+		};
 	}
 
 	boost::system::system_error generic_system_error(
 			const std::string& context) {
 
-		return boost::system::system_error(
+		return {
 				errno,
 				boost::system::generic_category(),
-				context);
+				context
+		};
 	}
 }
