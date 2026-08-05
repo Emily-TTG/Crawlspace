@@ -10,7 +10,7 @@
 #include <boost/asio/ip/udp.hpp>
 
 namespace crawlspace::server {
-	class server_state;
+	struct server_state;
 
 	class datagram_listener {
 	private:
@@ -51,6 +51,7 @@ namespace crawlspace::server {
 	public:
 		void run();
 
+		[[nodiscard]]
 		awaitable write(
 				const boost::asio::ip::udp::endpoint&,
 				std::span<const std::byte>) const;

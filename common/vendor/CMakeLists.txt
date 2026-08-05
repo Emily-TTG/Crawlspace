@@ -13,6 +13,7 @@ set(
 		outcome
 		pfr
 		poly_collection
+		preprocessor
 		type_index
 		unordered
 		url

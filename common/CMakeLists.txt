@@ -37,6 +37,7 @@ target_link_libraries(
 		Boost::outcome
 		Boost::pfr
 		Boost::poly_collection
+		Boost::preprocessor
 		Boost::spirit_x4
 		Boost::type_index
 		Boost::unordered
@@ -121,6 +122,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/syscall.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 

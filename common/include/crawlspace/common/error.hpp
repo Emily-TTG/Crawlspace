@@ -10,7 +10,16 @@ namespace crawlspace {
 	boost::system::error_code application_error(application_error_code);
 
 	[[nodiscard]]
+	int last_platform_error() noexcept;
+
+	[[nodiscard]]
+	boost::system::system_error generic_system_error(int, const std::string&);
+
+	[[nodiscard]]
 	boost::system::system_error generic_system_error(const std::string&);
+
+	[[nodiscard]]
+	boost::system::system_error platform_system_error(int, const std::string&);
 
 	[[nodiscard]]
 	boost::system::system_error platform_system_error(const std::string&);

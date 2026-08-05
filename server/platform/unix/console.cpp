@@ -1,6 +1,6 @@
 #include <crawlspace/server/console.hpp>
 
-#include <crawlspace/common/error.hpp>
+#include <crawlspace/common/syscall.hpp>
 
 #include <termios.h>
 #include <unistd.h>
@@ -11,10 +11,10 @@ namespace crawlspace::server {
 			boost::system::system_error> get_termios() {
 
 		termios io{};
-		if(tcgetattr(STDIN_FILENO, &io) == -1) {
-			return generic_system_error(std::format(
-					"tcgetattr(STDIN_FILENO, {})",
-					static_cast<void*>(&io)));
+		if(const auto result = CRAWLSPACE_SYSCALL_2(
+				tcgetattr, STDIN_FILENO, &io); !result) {
+
+			return result.assume_error();
 		}
 
 		return io;
@@ -26,10 +26,10 @@ namespace crawlspace::server {
 
 			const termios& io) {
 
-		if(tcsetattr(STDIN_FILENO, TCSAFLUSH, &io) == -1) {
-			return generic_system_error(std::format(
-					"tcsetattr(STDIN_FILENO, TCSAFLUSH, {})",
-					static_cast<const void*>(&io)));
+		if(const auto result = CRAWLSPACE_SYSCALL_3(
+				tcsetattr, STDIN_FILENO, TCSAFLUSH, &io); !result) {
+
+			return result.assume_error();
 		}
 
 		return boost::outcome_v2::success();
@@ -54,14 +54,20 @@ namespace crawlspace::server {
 			return std::nullopt;
 		}
 
-		if(::read(STDIN_FILENO, &out, sizeof(out)) != sizeof(out)) {
-			const auto error = generic_system_error(
-					std::format(
-							"read(STDIN_FILENO, {}, {})",
-							static_cast<void*>(&out),
-							sizeof(out)));
+		const auto count = CRAWLSPACE_SYSCALL_3(
+				::read, STDIN_FILENO, &out, sizeof(out));
 
-			SPDLOG_LOGGER_ERROR(logger, "{}", error.what());
+		if(!count) {
+			SPDLOG_LOGGER_ERROR(logger, "{}", count.assume_error().what());
+			out = '\0';
+		}
+		else if(std::cmp_not_equal(count.assume_value(), sizeof(out))) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"read {} of {} bytes from standard input",
+					count.assume_value(),
+					sizeof(out));
+
 			out = '\0';
 		}
 
