@@ -118,7 +118,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/pch.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/protocol.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/scene.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
