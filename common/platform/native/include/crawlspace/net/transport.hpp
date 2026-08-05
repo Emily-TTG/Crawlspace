@@ -132,7 +132,7 @@ namespace crawlspace::net {
 	[[nodiscard]]
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver&,
-			const boost::urls::url&&,
+			boost::urls::url,
 			boost::asio::ip::port_type,
 			const std::shared_ptr<spdlog::logger>&,
 			bool = true);

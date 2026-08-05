@@ -12,12 +12,14 @@
 #include <sodium.h>
 
 namespace crawlspace::server {
+	// ReSharper disable once CppUseInternalLinkage
 	class null_web_proxy_provider : public web_proxy_provider {
 	public:
 		boost::outcome_v2::result<boost::urls::url> proxy_url(
 				boost::urls::url_view) override;
 	};
 
+	// ReSharper disable once CppUseInternalLinkage
 	class null_world_location_provider : public world_location_provider {
 	public:
 		boost::outcome_v2::result<std::optional<boost::urls::url>>
@@ -33,7 +35,7 @@ namespace crawlspace::server {
 
 	boost::outcome_v2::result<std::optional<boost::urls::url>>
 			null_world_location_provider::world_location(
-			boost::urls::url_view url) {
+			boost::urls::url_view) {
 
 		return { std::nullopt };
 	}
@@ -53,20 +55,22 @@ int main() {
 			std::make_shared<server::isocline_sink_mt>()
 	};
 
-	const auto io_threads = std::max(
-			std::thread::hardware_concurrency() / 4zu,
-			1zu);
+	const auto hardware_concurrency = static_cast<int>(
+			std::thread::hardware_concurrency());
+
+	const auto io_threads = std::max<int>(hardware_concurrency / 4, 1);
 
 	boost::asio::thread_pool io_pool(io_threads);
 
 	constexpr auto pattern =
 			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)";
 
-	server::server_state state{
-			.generic_pool = tbb::task_arena(std::max<int>(
-					std::thread::hardware_concurrency() - io_threads,
-					1)),
+	const auto generic_thread_count = std::max<int>(
+			hardware_concurrency - io_threads,
+			1);
 
+	server::server_state state{
+			.generic_pool = tbb::task_arena(generic_thread_count),
 			.config = {
 					.sinks = sinks,
 					.pattern = pattern
@@ -77,7 +81,9 @@ int main() {
 			.client_worlds = {},
 			.sessions = {},
 			.uuid_generator = {},
-			.web_proxy = std::make_unique<server::null_web_proxy_provider>()
+			.web_proxy = std::make_unique<server::null_web_proxy_provider>(),
+			.world_location = std::make_unique<server::null_world_location_provider>(),
+			.web_connections = {}
 	};
 
 	state.database = std::make_unique<server::database>(

@@ -29,7 +29,7 @@ namespace crawlspace::client {
 	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>&,
 			boost::asio::thread_pool&,
-			const boost::urls::url&&);
+			boost::urls::url);
 
 	class client_session :
 			public session<client_session, net::reliable_transport> {

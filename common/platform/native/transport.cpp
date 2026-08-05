@@ -223,16 +223,18 @@ namespace crawlspace::net {
 
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver& resolver,
-			const boost::urls::url&& url,
+			const boost::urls::url url,
 			const boost::asio::ip::port_type default_port,
 			const std::shared_ptr<spdlog::logger>& logger,
 			const bool filter_endpoints) {
 
 		boost::system::error_code error{};
 
+		const auto default_port_buffer = std::to_string(default_port);
+
 		const auto port = url.has_port() ?
 				url.port() :
-				boost::core::string_view(std::to_string(default_port));
+				boost::core::string_view(default_port_buffer);
 
 		const auto resolved = co_await resolver.async_resolve(
 				url.host_address(),

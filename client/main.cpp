@@ -37,7 +37,7 @@ int main() {
 			client::connect(
 					logger,
 					io_pool,
-					std::move(boost::urls::url("localhost"))));
+					boost::urls::url("//localhost")));
 
 	// TODO(Emily): In future we can now have more async work during
 	//              resolve+connect.
