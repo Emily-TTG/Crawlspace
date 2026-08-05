@@ -30,6 +30,8 @@ namespace crawlspace::server {
 
 		boost::asio::ip::udp::endpoint datagram_endpoint;
 
+		std::shared_ptr<server_world> world;
+
 	public:
 		server_session(
 				const std::shared_ptr<spdlog::logger>&,

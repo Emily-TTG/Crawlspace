@@ -1,5 +1,64 @@
+#include <crawlspace/server/state.hpp>
 #include <crawlspace/server/world.hpp>
 
-namespace crawlspace::server {
+#include <crawlspace/common/net.hpp>
 
+#include <crawlspace/net/web.hpp>
+
+namespace crawlspace::server {
+	server_world::server_world(
+			server_state& state,
+			boost::asio::thread_pool& io_pool,
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view world_manifest) :
+			logger(std::make_shared<spdlog::logger>(world_manifest.buffer())),
+			state(state),
+			stage(stage::loading) {
+
+		apply_logger_defaults(logger, state.logger_config);
+
+		SPDLOG_LOGGER_INFO(logger, "initiating world load...");
+
+		boost::urls::url connection_key = normalize_connection_key(
+				world_manifest);
+
+		std::shared_ptr<web_connection> connection{};
+		state.web_connections.try_emplace_and_visit(
+				connection_key,
+				[&](auto& pair) {
+					pair.second = std::make_shared<web_connection>(
+							logger,
+							io_pool);
+
+					connection->dispatch_connect(
+							std::move(connection_key),
+							state.config.allow_world_asset_from_local_peer);
+
+					connection = pair.second;
+				},
+				[&](auto& pair) {
+					connection = pair.second;
+				});
+	}
+
+	server_world::~server_world() = default;
+
+	void server_world::add_pending_client(const boost::uuids::uuid& uuid) {
+		pending_clients.emplace_back(uuid);
+	}
+
+	boost::urls::url normalize_world_key(const boost::urls::url_view& base) {
+		boost::urls::url key;
+
+		key.set_scheme_id(base.scheme_id());
+		key.set_encoded_host(base.encoded_host());
+		key.set_port_number(
+				base.has_port() ?
+				base.port_number() :
+				boost::urls::default_port(base.scheme_id()));
+
+		key.normalize();
+
+		return key;
+	}
 }

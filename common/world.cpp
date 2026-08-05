@@ -3,9 +3,6 @@
 #include <simdjson/simdjson.h>
 
 namespace crawlspace {
-	world::world() {
-
-	}
-
+	world::world() = default;
 	world::~world() = default;
 }

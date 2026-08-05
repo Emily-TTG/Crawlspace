@@ -218,28 +218,53 @@ namespace crawlspace::server {
 			co_return;
 		}
 
-		boost::urls::url world_manifest_connection_key =
-				normalize_connection_key(proxied.assume_value());
+		const auto world_key = normalize_world_key(url.unsafe_value());
 
-		std::shared_ptr<web_connection> world_manifest_connection{};
-		const bool inserted = state.web_connections.try_emplace_and_visit(
-				world_manifest_connection_key,
+		const auto location = state.world_location->world_location(world_key);
+		if(!location) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"failed to locate live world instance for '{}': {}",
+					url.unsafe_value().buffer(),
+					location.assume_error().to_string());
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::world_join_failure_reason::internal_server_error
+			});
+
+			co_return;
+		}
+
+		if(location.assume_value()) {
+			// TODO(Emily): Implement client redirect from central world
+			//	            registry.
+
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"world instance redirection not yet implemented");
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::world_join_failure_reason::internal_server_error
+			});
+
+			co_return;
+		}
+
+		state.worlds.try_emplace_and_visit(
+				world_key,
 				[&](auto& pair) {
-					pair.second = std::make_shared<web_connection>(
-							logger,
-							reliable.get_executor());
+					pair.second = std::make_shared<server_world>(
+							state,
+							reliable.get_executor(),
+							proxied.assume_value());
 
-					world_manifest_connection = pair.second;
+					world = pair.second;
 				},
 				[&](auto& pair) {
-					world_manifest_connection = pair.second;
+					world = pair.second;
 				});
 
-		if(inserted) {
-			world_manifest_connection->dispatch_connect(
-					std::move(world_manifest_connection_key),
-					state.config.allow_world_asset_from_local_peer);
-		}
+		world->add_pending_client(uuid);
 
 		stage = session_stage::joining_world;
 
