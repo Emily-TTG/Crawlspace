@@ -178,11 +178,6 @@ World logic/triggers should have memory and compute limits so that oversights
 in the allowed behavior can't cause a spin or eat up too much memory. Lives in
 similar vein as normal world limits.
 
-Content filtering for CDN fetches should only allow HTTP/HTTPS schemas, and
-prevent fetches that resolve to dodgy DNS records -- `is_loopback()`, 
-`is_link_local()`, `is_unspecified()`, `is_multicast()` or RFC1918
-private-ranges.
-
 #### Moderation
 
 Pending changes to support the more comprehensive `SAFETY.md`:

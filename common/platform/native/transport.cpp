@@ -79,7 +79,7 @@ namespace crawlspace::net {
 	}
 
 	boost::asio::thread_pool& native_reliable_transport::get_executor() {
-		return static_cast<boost::asio::thread_pool&>(boost::asio::query(
+		return static_cast<boost::asio::thread_pool&>(boost::asio::query( // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
 				socket.get_executor(),
 				boost::asio::execution::context));
 	}
@@ -186,7 +186,24 @@ namespace crawlspace::net {
 		return socket.is_open();
 	}
 
-	static bool is_forbidden(const boost::asio::ip::address& address) {
+	static bool is_local_peer(const boost::asio::ip::address& address) {
+		if(address.is_v6()) {
+			if(const auto& v6 = address.to_v6(); v6.is_v4_mapped()) {
+				return boost::asio::ip::make_address_v4(
+						boost::asio::ip::v4_mapped,
+						v6).is_loopback();
+			}
+		}
+
+		return address.is_loopback();
+	}
+
+	static bool is_forbidden(
+			const boost::asio::ip::address& address,
+			const bool allow_local_peer) {
+
+		if(allow_local_peer && is_local_peer(address)) return false;
+
 		if(address.is_loopback() ||
 				address.is_multicast() ||
 				address.is_unspecified()) {
@@ -199,9 +216,11 @@ namespace crawlspace::net {
 
 			// Don't let people smuggle v4 through v6.
 			if(v6.is_v4_mapped()) {
-				return is_forbidden(boost::asio::ip::make_address_v4(
-						boost::asio::ip::v4_mapped,
-						v6));
+				return is_forbidden(
+						boost::asio::ip::make_address_v4(
+								boost::asio::ip::v4_mapped,
+								v6),
+						allow_local_peer);
 			}
 
 			if(v6.is_link_local()) return true;
@@ -221,12 +240,26 @@ namespace crawlspace::net {
 		});
 	}
 
+	namespace resolve_flags {
+		type operator|(const type left, const type right) {
+			return static_cast<type>(
+					magic_enum::enum_underlying(left) |
+					magic_enum::enum_underlying(right));
+		}
+
+		type operator&(const type left, const type right) {
+			return static_cast<type>(
+					magic_enum::enum_underlying(left) &
+					magic_enum::enum_underlying(right));
+		}
+	}
+
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver& resolver,
 			const boost::urls::url url,
 			const boost::asio::ip::port_type default_port,
 			const std::shared_ptr<spdlog::logger>& logger,
-			const bool filter_endpoints) {
+			const resolve_flags::type flags) {
 
 		boost::system::error_code error{};
 
@@ -249,9 +282,11 @@ namespace crawlspace::net {
 				| std::views::transform([](const auto& entry) {
 					return entry.endpoint();
 				})
-				| std::views::filter([filter_endpoints](const auto& endpoint) {
-					return !filter_endpoints ||
-							!is_forbidden(endpoint.address());
+				| std::views::filter([flags](const auto& endpoint) {
+					return !(flags & resolve_flags::filter_endpoints) ||
+							!is_forbidden(
+									endpoint.address(),
+									flags & resolve_flags::allow_local_peer);
 				})
 				| std::ranges::to<std::vector>();
 

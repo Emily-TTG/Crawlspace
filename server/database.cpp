@@ -24,7 +24,7 @@ namespace crawlspace::server {
 			state(state),
 			strand(context.get_executor()) {
 
-		apply_logger_defaults(logger, state.config);
+		apply_logger_defaults(logger, state.logger_config);
 
 		try {
 			sql = std::make_unique<SQLite::Database>(

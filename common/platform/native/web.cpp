@@ -48,7 +48,8 @@ namespace crawlspace {
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::connect(
-			const boost::urls::url_view url) {
+			const boost::urls::url_view url,
+			const bool allow_local_peer) {
 
 		if(url.scheme_id() != boost::urls::scheme::http &&
 				url.scheme_id() != boost::urls::scheme::https) {
@@ -65,7 +66,11 @@ namespace crawlspace {
 				resolver,
 				url,
 				url.scheme_id() == boost::urls::scheme::http ? 80 : 443,
-				logger);
+				logger,
+				net::resolve_flags::filter_endpoints |
+				(allow_local_peer ?
+						net::resolve_flags::allow_local_peer :
+						net::resolve_flags::none));
 
 		if(!result) co_return result.assume_error();
 
@@ -82,12 +87,19 @@ namespace crawlspace {
 	}
 
 	void native_web_connection::dispatch_connect(
-			boost::urls::url&& url) {
+			boost::urls::url&& url,
+			bool allow_local_peer) {
 
 		coroutine::spawn_detached(
 				strand,
-				[](auto self, boost::urls::url target) -> awaitable {
-					self->connect_result = co_await self->connect(target);
+				[allow_local_peer](
+						auto self,
+						boost::urls::url target) -> awaitable {
+
+					self->connect_result = co_await self->connect(
+							target,
+							allow_local_peer);
+
 					self->connect_block.cancel();
 				}(shared_from_this(), std::move(url)));
 	}

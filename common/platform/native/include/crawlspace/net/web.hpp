@@ -50,9 +50,13 @@ namespace crawlspace {
 
 	public:
 		boost::asio::awaitable<boost::system::error_code> connect(
-				boost::urls::url_view);
+				boost::urls::url_view,
+				bool = false);
 
-		void dispatch_connect(boost::urls::url&&);
+		void dispatch_connect(
+				boost::urls::url&&,
+				bool = false);
+
 		boost::asio::awaitable<boost::system::error_code> await_connect();
 
 		boost::asio::awaitable<boost::system::error_code> get(

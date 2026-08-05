@@ -71,14 +71,15 @@ int main() {
 
 	server::server_state state{
 			.generic_pool = tbb::task_arena(generic_thread_count),
-			.config = {
+			.logger_config = {
 					.sinks = sinks,
 					.pattern = pattern
 			},
-
+			.config = {
+					.allow_world_asset_from_local_peer = true
+			},
 			.database = {},
-			.loaded_worlds = {},
-			.client_worlds = {},
+			.worlds = {},
 			.sessions = {},
 			.uuid_generator = {},
 			.web_proxy = std::make_unique<server::null_web_proxy_provider>(),

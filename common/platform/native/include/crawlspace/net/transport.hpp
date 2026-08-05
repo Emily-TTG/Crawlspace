@@ -129,11 +129,25 @@ namespace crawlspace::net {
 			std::vector<boost::asio::ip::tcp::endpoint>,
 			boost::system::error_code>;
 
+	namespace resolve_flags {
+		enum [[clang::enum_extensibility(closed), clang::flag_enum]] type {
+			none = 0,
+			filter_endpoints = 1,
+			allow_local_peer = 1 << 1
+		};
+
+		[[nodiscard]]
+		type operator|(type, type);
+
+		[[nodiscard]]
+		type operator&(type, type);
+	}
+
 	[[nodiscard]]
 	boost::asio::awaitable<resolve_result> resolve_url(
 			boost::asio::ip::tcp::resolver&,
 			boost::urls::url,
 			boost::asio::ip::port_type,
 			const std::shared_ptr<spdlog::logger>&,
-			bool = true);
+			resolve_flags::type = resolve_flags::filter_endpoints);
 }

@@ -116,7 +116,7 @@ namespace crawlspace::server {
 				username,
 				boost::uuids::to_string(uuid)));
 
-		apply_logger_defaults(logger, state.config);
+		apply_logger_defaults(logger, state.logger_config);
 	}
 
 	// TODO(Emily): Handle some abuse deterrents for guest accounts with IP
@@ -153,7 +153,7 @@ namespace crawlspace::server {
 				"session(\\[guest]{{{}}})",
 				boost::uuids::to_string(uuid)));
 
-		apply_logger_defaults(logger, state.config);
+		apply_logger_defaults(logger, state.logger_config);
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeConst
@@ -236,8 +236,9 @@ namespace crawlspace::server {
 				});
 
 		if(inserted) {
-			world_manifest_connection->dispatch_connect(std::move(
-					world_manifest_connection_key));
+			world_manifest_connection->dispatch_connect(
+					std::move(world_manifest_connection_key),
+					state.config.allow_world_asset_from_local_peer);
 		}
 
 		stage = session_stage::joining_world;
@@ -280,8 +281,8 @@ namespace crawlspace::server {
 			// TODO(Emily): Redirect `SIGINT` to cancel current command.
 			signal_set(io_pool, SIGINT, SIGTERM) {
 
-		apply_logger_defaults(server_logger, state.config);
-		apply_logger_defaults(session_logger, state.config);
+		apply_logger_defaults(server_logger, state.logger_config);
+		apply_logger_defaults(session_logger, state.logger_config);
 
 		signal_set.async_wait([&](
 				const boost::system::error_code& error,

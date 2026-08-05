@@ -38,6 +38,7 @@ set(CRAWLSPACE_SERVER_WINDOWS ${CMAKE_CURRENT_LIST_DIR}/platform/windows)
 
 target_sources(
 		server PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/config.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/console.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/database.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/datagram.hpp

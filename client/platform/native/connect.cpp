@@ -17,7 +17,7 @@ namespace crawlspace::client {
 				std::move(url),
 				protocol::port,
 				logger,
-				false);
+				net::resolve_flags::none);
 
 		if(!resolve_result) co_return resolve_result.assume_error();
 

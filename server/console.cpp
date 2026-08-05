@@ -43,7 +43,7 @@ namespace crawlspace::server {
 			server(server),
 			state(state) {
 
-		apply_logger_defaults(logger, state.config);
+		apply_logger_defaults(logger, state.logger_config);
 
 		last_processed.store(true, std::memory_order_release);
 		should_quit.store(false, std::memory_order_release);

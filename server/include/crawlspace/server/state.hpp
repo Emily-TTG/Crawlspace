@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/server/config.hpp>
 #include <crawlspace/server/providers.hpp>
 #include <crawlspace/server/world.hpp>
 
@@ -21,14 +22,12 @@ namespace crawlspace::server {
 	struct server_state {
 		tbb::task_arena generic_pool;
 
-		logger_config config;
+		logger_config logger_config;
+		config config;
 
 		std::unique_ptr<database> database;
 
-		tbb::concurrent_vector<std::shared_ptr<server_world>> loaded_worlds;
-		boost::unordered::pmr::concurrent_flat_map<
-				boost::uuids::uuid,
-				std::shared_ptr<server_world>> client_worlds;
+		tbb::concurrent_vector<server_world> worlds;
 
 		boost::unordered::pmr::concurrent_flat_map<
 				boost::uuids::uuid,
