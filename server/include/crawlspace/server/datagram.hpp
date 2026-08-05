@@ -1,7 +1,5 @@
 #pragma once
 
-#include <crawlspace/server/state.hpp>
-
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 
@@ -12,6 +10,8 @@
 #include <boost/asio/ip/udp.hpp>
 
 namespace crawlspace::server {
+	class server_state;
+
 	class datagram_listener {
 	private:
 		struct shard {
@@ -53,11 +53,11 @@ namespace crawlspace::server {
 
 		awaitable write(
 				const boost::asio::ip::udp::endpoint&,
-				std::span<const std::byte>);
+				std::span<const std::byte>) const;
 
 		void close() const;
 
 	private:
-		awaitable listen(shard&);
+		awaitable listen(const shard&);
 	};
 }

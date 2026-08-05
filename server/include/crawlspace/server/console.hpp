@@ -1,7 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/log.hpp>
-
 struct ic_completion_env_s;
 
 namespace boost::asio {
@@ -80,6 +78,7 @@ namespace crawlspace::server {
 
 		static void word_completer(ic_completion_env_s*, const char*);
 
+		[[nodiscard]]
 		bool verify_arguments(
 				std::initializer_list<std::string_view>,
 				arguments) const;

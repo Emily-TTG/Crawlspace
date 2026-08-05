@@ -4,6 +4,7 @@
 #include <crawlspace/server/server.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/log.hpp>
 
 #include <boost/asio/thread_pool.hpp>
 #include <boost/asio/post.hpp>
@@ -97,7 +98,7 @@ namespace crawlspace::server {
 			std::string_view line(line_raw);
 
 			last_processed.store(false, std::memory_order_release);
-			boost::asio::post(io_pool, [this, line = std::move(line)] {
+			boost::asio::post(io_pool, [this, line] {
 				dispatch(line);
 			});
 		}

@@ -51,7 +51,7 @@ namespace crawlspace {
 
 	// TODO(Emily): Timeout session reads.
 	// TODO(Emily): Boost.Pool allocation for packet read/send buffer --
-	//				mimalloc backend?
+	//				https://github.com/microsoft/mimalloc backend?
 	// TODO(Emily): ASIO `recycling_allocator` for coro frames.
 	template<typename child, typename transport>
 	class session : public std::enable_shared_from_this<child> {
@@ -163,6 +163,7 @@ namespace crawlspace {
 
 	private:
 		template<typename type>
+		[[nodiscard]]
 		decltype(boost::asio::transfer_exactly(0)) get_transfer_size() const;
 
 		awaitable dispatch(const protocol::packet_header&);

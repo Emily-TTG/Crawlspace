@@ -65,7 +65,7 @@ namespace crawlspace {
 			tbb::task_arena& arena,
 			callable&& work) {
 
-		auto wrapper = [&arena, work = std::move(work)](
+		auto wrapper = [&arena, work = std::forward<callable>(work)](
 				auto handler) mutable {
 
 			auto executor = boost::asio::get_associated_executor(handler);

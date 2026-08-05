@@ -195,6 +195,7 @@ namespace crawlspace::client {
 		co_await close();
 	}
 
+	// ReSharper disable once CppMemberFunctionMayBeConst
 	awaitable client_session::handle(
 			const protocol::request_world_join_failure& failure) {
 

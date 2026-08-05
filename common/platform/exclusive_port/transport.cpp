@@ -8,7 +8,7 @@ namespace crawlspace::net {
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
-	boost::system::error_code native_unreliable_transport::set_reuse_port() {
+	boost::system::error_code native_unreliable_transport::set_reuse_port() { // NOLINT(*-convert-member-functions-to-static)
 		return {};
 	}
 }

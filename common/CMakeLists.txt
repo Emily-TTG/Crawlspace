@@ -114,7 +114,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/hash.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/pch.hpp

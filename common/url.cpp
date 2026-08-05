@@ -1,5 +1,7 @@
 #include <crawlspace/common/url.hpp>
 
+#include <boost/container_hash/hash.hpp>
+
 namespace crawlspace {
 	std::size_t url_hash::operator()(
 			const boost::urls::url_view& key) const noexcept {

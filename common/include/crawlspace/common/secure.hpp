@@ -1,10 +1,10 @@
 #pragma once
 
+#include <sodium/crypto_pwhash.h>
 #include <sodium/crypto_kdf.h>
 #include <sodium/crypto_kx.h>
 #include <sodium/crypto_secretstream_xchacha20poly1305.h>
 #include <sodium/crypto_auth.h>
-#include <sodium/crypto_pwhash.h>
 
 namespace crawlspace::protocol {
 	template<std::size_t size>

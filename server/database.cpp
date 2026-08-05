@@ -11,6 +11,7 @@
 #include <sqlite3.h>
 
 #include <boost/asio/dispatch.hpp>
+#include <boost/asio/thread_pool.hpp>
 #include <boost/asio/use_awaitable.hpp>
 
 #include <boost/uuid/uuid_io.hpp>
@@ -34,7 +35,7 @@ namespace crawlspace::server {
 							SQLite::OPEN_NOMUTEX);
 		}
 		catch(const SQLite::Exception& exception) {
-			consume_sql_exception(
+			(void) consume_sql_exception(
 					database_file.string(),
 					exception,
 					"failed to open database");
@@ -46,7 +47,7 @@ namespace crawlspace::server {
 			sql->exec(std::string(sql_schema));
 		}
 		catch(const SQLite::Exception& exception) {
-			consume_sql_exception(
+			(void) consume_sql_exception(
 					CRAWLSPACE_SQL_SCHEMA,
 					exception,
 					"failed to execute database schema");
@@ -60,7 +61,7 @@ namespace crawlspace::server {
 				id = std::make_unique<SQLite::Statement>(*sql, query); \
 			} \
 			catch(const SQLite::Exception& exception) { \
-				consume_sql_exception(query, exception); \
+				(void) consume_sql_exception(query, exception); \
 				throw; \
 			} \
 		} while(0)

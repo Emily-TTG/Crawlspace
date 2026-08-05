@@ -126,7 +126,7 @@ namespace crawlspace {
 		}
 
 		std::string target(path.encoded_target());
-		if(!target.starts_with("/")) target = "/" + target;
+		if(!target.starts_with('/')) target = "/" + target;
 
 		boost::beast::http::request<boost::beast::http::string_body> request{
 				boost::beast::http::verb::get,

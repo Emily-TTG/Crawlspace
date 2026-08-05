@@ -65,7 +65,7 @@ namespace crawlspace::server {
 		}
 	}
 
-	awaitable datagram_listener::listen(shard& shard) {
+	awaitable datagram_listener::listen(const shard& shard) {
 		while(shard.transport.get().alive()) {
 			auto datagram = std::make_shared<
 					std::array<std::byte, protocol::datagram_max_size>>();
@@ -115,7 +115,7 @@ namespace crawlspace::server {
 
 	awaitable datagram_listener::write(
 			const boost::asio::ip::udp::endpoint& endpoint,
-			const std::span<const std::byte> buffer) {
+			const std::span<const std::byte> buffer) const {
 
 		const std::size_t hash = endpoint.address().is_v4()
 				? endpoint.address().to_v4().to_uint()

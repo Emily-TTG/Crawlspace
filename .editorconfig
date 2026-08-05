@@ -1,0 +1,4 @@
+root = true
+
+[*.{cpp,hpp,inl}]
+resharper_cpp_redundant_access_specifier_highlighting = none

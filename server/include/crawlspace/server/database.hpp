@@ -3,7 +3,6 @@
 #include <crawlspace/common/async.hpp>
 
 #include <boost/asio/awaitable.hpp>
-#include <boost/asio/thread_pool.hpp>
 
 #include <boost/uuid/uuid.hpp>
 
@@ -56,7 +55,7 @@ namespace crawlspace::server {
 		database& operator=(database&&) noexcept = delete;
 
 	private:
-		query_result consume_sql_exception(
+		query_result consume_sql_exception( // NOLINT(*-use-nodiscard)
 				std::string_view,
 				const SQLite::Exception&,
 				std::string_view = "failed to execute statement") const;
@@ -65,11 +64,13 @@ namespace crawlspace::server {
 		std::optional<boost::uuids::uuid> uuid_from_chars(const char*) const;
 
 	public:
+		[[nodiscard]]
 		boost::asio::awaitable<query_result> register_user(
 				const boost::uuids::uuid&,
 				const std::string&,
 				const std::string&) const;
 
+		[[nodiscard]]
 		boost::asio::awaitable<query_result> delete_user(
 				const boost::uuids::uuid&) const;
 
@@ -77,7 +78,6 @@ namespace crawlspace::server {
 		boost::asio::awaitable<boost::outcome_v2::result<
 				user_lookup,
 				query_result>>
-
-		lookup_user_by_name(const std::string&) const;
+				lookup_user_by_name(const std::string&) const;
 	};
 }
