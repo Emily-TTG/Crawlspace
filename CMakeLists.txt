@@ -34,6 +34,12 @@ set(
 		"MultiThreaded$<$<CONFIG:${CRAWLSPACE_DEBUG_CONFIGS}>:Debug>")
 
 function(crawlspace_default_options TARGET)
+	get_target_property(_TARGET_TYPE ${TARGET} TYPE)
+
+	if(${_TARGET_TYPE} STREQUAL "EXECUTABLE")
+		install(TARGETS ${TARGET})
+	endif()
+
 	target_compile_options(${TARGET} PRIVATE
 			"$<$<CONFIG:${CRAWLSPACE_RELEASE_CONFIGS}>:-fomit-frame-pointer>")
 
