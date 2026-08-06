@@ -105,3 +105,9 @@
 	url = https://github.com/wolfpld/tracy
 	shallow = true
 	ignore = dirty
+
+[submodule "common/vendor/mimalloc"]
+	path = common/vendor/mimalloc
+	url = https://github.com/microsoft/mimalloc
+	shallow = true
+	ignore = dirty

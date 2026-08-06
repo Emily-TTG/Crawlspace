@@ -1,7 +1,11 @@
 #include <crawlspace/server/datagram.hpp>
 #include <crawlspace/server/server.hpp>
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
+
+#include <boost/asio/bind_allocator.hpp>
+#include <boost/asio/recycling_allocator.hpp>
 
 #include <boost/uuid/uuid_io.hpp>
 
@@ -86,9 +90,12 @@ namespace crawlspace::server {
 	awaitable datagram_listener::listen(const shard& shard) {
 		profile::name_current_thread("asio io", profile::group::io);
 
+		// TODO(Emily): Per-shard freelist for this.
+		using datagram_buffer =
+				std::array<std::byte, protocol::datagram_max_size>;
+
 		while(shard.transport.get().alive()) {
-			std::shared_ptr<
-					std::array<std::byte, protocol::datagram_max_size>> datagram;
+			std::shared_ptr<datagram_buffer> datagram;
 
 			{
 				CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
@@ -97,8 +104,8 @@ namespace crawlspace::server {
 						profile::color::allocator,
 						profile::parameter::datagram_zones());
 
-				datagram = std::make_shared<
-						std::array<std::byte, protocol::datagram_max_size>>();
+				datagram = std::allocate_shared<datagram_buffer>(
+						pool_allocator<datagram_buffer>{ pools::packet() });
 			}
 
 			const auto [ received, sender, error ] =
@@ -159,15 +166,19 @@ namespace crawlspace::server {
 							auto session = entry.second;
 							boost::asio::post(
 									session->get_strand(),
-									[session, sender, received,
-											datagram = std::move(datagram)] {
+									boost::asio::bind_allocator(
+											boost::asio::recycling_allocator<
+													void>{},
+											[session, sender, received,
+													datagram = std::move(
+															datagram)] {
 
-										session->consume_datagram(
-												std::span(
-														datagram->data(),
-														received),
-												sender);
-									});
+												session->consume_datagram(
+														std::span(
+																datagram->data(),
+																received),
+														sender);
+											}));
 						});
 			}
 

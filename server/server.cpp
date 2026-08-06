@@ -294,7 +294,7 @@ namespace crawlspace::server {
 								"world::instance create",
 								profile::color::world);
 
-						pair.second = std::make_shared<server_world>(
+						pair.second = server_world::create(
 								state,
 								reliable.get_executor(),
 								proxied.assume_value());
@@ -347,7 +347,8 @@ namespace crawlspace::server {
 					state,
 					datagram_concurrency),
 			// TODO(Emily): Redirect `SIGINT` to cancel current command.
-			signal_set(io_pool, SIGINT, SIGTERM) {
+			signal_set(io_pool, SIGINT, SIGTERM),
+			heap_timer(io_pool) {
 
 		apply_logger_defaults(server_logger, state.logger_config);
 		apply_logger_defaults(session_logger, state.logger_config);
@@ -409,7 +410,22 @@ namespace crawlspace::server {
 	void server::listen() {
 		listener.run();
 		accept();
+#ifdef CRAWLSPACE_PROFILING
+		sample_heap();
+#endif
 	}
+
+#ifdef CRAWLSPACE_PROFILING
+	void server::sample_heap() {
+		heap_timer.expires_after(std::chrono::seconds(1));
+		heap_timer.async_wait([this](const boost::system::error_code& error) {
+			if(error) return;
+
+			profile::report_heap();
+			sample_heap();
+		});
+	}
+#endif
 
 	void server::shutdown() {
 		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
@@ -439,6 +455,10 @@ namespace crawlspace::server {
 		}
 
 		SPDLOG_LOGGER_INFO(server_logger, "done");
+
+#ifdef CRAWLSPACE_PROFILING
+		heap_timer.cancel();
+#endif
 
 		signal_set.cancel();
 	}

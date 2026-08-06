@@ -77,6 +77,7 @@ target_link_libraries(
 		glm::glm
 		sodium
 		magic_enum::magic_enum
+		$<LINK_LIBRARY:WHOLE_ARCHIVE,mimalloc-static>
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,TBB::tbb>
 		simdjson::simdjson
 		spdlog::spdlog
@@ -152,7 +153,6 @@ target_compile_definitions(
 target_sources(
 		common PUBLIC
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/allocator.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/allocator.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp

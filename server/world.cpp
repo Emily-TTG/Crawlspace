@@ -6,14 +6,41 @@
 #include <crawlspace/net/web.hpp>
 
 namespace crawlspace::server {
+	std::shared_ptr<server_world> server_world::create(
+			server_state& state,
+			boost::asio::thread_pool& io_pool,
+			const boost::urls::url_view& world_manifest) {
+
+		auto arena = std::make_unique<world_arena>();
+
+		auto* world = new server_world(
+				state,
+				io_pool,
+				world_manifest,
+				*arena);
+
+		return {
+				world,
+				[arena = std::move(arena)](
+						const server_world* target) mutable {
+
+					delete target;
+					arena.reset();
+				}
+		};
+	}
+
 	server_world::server_world(
 			server_state& state,
 			boost::asio::thread_pool& io_pool,
 			// ReSharper disable once CppPassValueParameterByConstReference
-			const boost::urls::url_view world_manifest) :
+			const boost::urls::url_view world_manifest,
+			world_arena& arena) :
+			world(arena.ecs_resource()),
 			logger(std::make_shared<spdlog::logger>(world_manifest.buffer())),
 			state(state),
-			stage(stage::loading) {
+			stage(stage::loading),
+			pending_clients(arena.world_resource()) {
 
 		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
 				"world::load",

@@ -385,6 +385,10 @@ namespace crawlspace::profile {
 		inline constexpr char packets_invalid[] = "packets invalid";
 		inline constexpr char packets_rejected[] = "packets rejected";
 		inline constexpr char authorize_failures[] = "authorize failures";
+
+		inline constexpr char heap_committed[] = "heap committed";
+		inline constexpr char heap_reserved[] = "heap reserved";
+		inline constexpr char heap_peak[] = "heap peak";
 	}
 
 	class counter {
@@ -432,6 +436,7 @@ namespace crawlspace::profile {
 	}
 
 	void configure_plots();
+	void report_heap();
 
 	namespace parameter {
 		[[nodiscard]]

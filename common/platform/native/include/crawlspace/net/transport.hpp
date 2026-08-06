@@ -1,5 +1,7 @@
 #pragma once
 
+#include <crawlspace/common/allocator.hpp>
+
 #include <crawlspace/common/async.hpp>
 
 #include <boost/asio/completion_condition.hpp>
@@ -39,7 +41,7 @@ namespace crawlspace::net {
 	public:
 		[[nodiscard]]
 		boost::asio::awaitable<boost::system::error_code> read(
-				boost::asio::streambuf&,
+				packet_streambuf&,
 				decltype(boost::asio::transfer_exactly(0)));
 
 		[[nodiscard]]

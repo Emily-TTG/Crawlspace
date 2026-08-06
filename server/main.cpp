@@ -3,6 +3,7 @@
 #include <crawlspace/server/server.hpp>
 #include <crawlspace/server/sinks.inl>
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/profile.hpp>
 #include <crawlspace/common/sinks.inl>
 
@@ -63,6 +64,8 @@ namespace crawlspace::server {
 int main() {
 	using namespace crawlspace;
 
+	const allocator_scope allocator_scope{};
+
 	ic_init(false);
 	ic_set_history(nullptr, -1);
 
@@ -101,12 +104,12 @@ int main() {
 					.allow_world_asset_from_local_peer = true
 			},
 			.database = {},
-			.worlds = {},
-			.sessions = {},
+			.worlds = server::world_map(pools::general()),
+			.sessions = server::session_map(pools::general()),
 			.uuid_generator = {},
 			.web_proxy = std::make_unique<server::null_web_proxy_provider>(),
 			.world_location = std::make_unique<server::null_world_location_provider>(),
-			.web_connections = {}
+			.web_connections = server::web_connection_map(pools::general())
 	};
 
 	server::arena_observer arena_observer(state.generic_pool);

@@ -2,6 +2,8 @@
 #include <crawlspace/common/profile.hpp>
 #include <crawlspace/common/version.hpp>
 
+#include <mimalloc.h>
+
 #include <sodium/version.h>
 
 namespace crawlspace::profile {
@@ -138,6 +140,39 @@ namespace crawlspace::profile {
 		count(plot::packets_invalid, color::error);
 		count(plot::packets_rejected, color::error);
 		count(plot::authorize_failures, color::error);
+
+		bytes(plot::heap_committed, color::allocator);
+		bytes(plot::heap_reserved, color::allocator);
+		bytes(plot::heap_peak, color::allocator);
+	}
+
+	void report_heap() {
+		std::size_t current_rss{};
+		std::size_t peak_rss{};
+		std::size_t current_commit{};
+		std::size_t peak_commit{};
+
+		mi_process_info(
+				nullptr,
+				nullptr,
+				nullptr,
+				&current_rss,
+				&peak_rss,
+				&current_commit,
+				&peak_commit,
+				nullptr);
+
+		CRAWLSPACE_PROFILE_PLOT(
+				plot::heap_committed,
+				static_cast<std::int64_t>(current_commit));
+
+		CRAWLSPACE_PROFILE_PLOT(
+				plot::heap_reserved,
+				static_cast<std::int64_t>(current_rss));
+
+		CRAWLSPACE_PROFILE_PLOT(
+				plot::heap_peak,
+				static_cast<std::int64_t>(peak_commit));
 	}
 
 	std::string unique_fiber_name(const std::string_view prefix) {

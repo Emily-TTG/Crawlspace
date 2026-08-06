@@ -1,5 +1,6 @@
 #include <crawlspace/client/client.hpp>
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
 #include <crawlspace/common/profile.hpp>
@@ -15,6 +16,8 @@
 
 int main() {
 	using namespace crawlspace;
+
+	const allocator_scope allocator_scope{};
 
 	if(sodium_init() == -1) {
 		throw std::runtime_error("failed to initialize libsodium");

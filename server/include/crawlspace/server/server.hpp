@@ -9,6 +9,7 @@
 
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/signal_set.hpp>
+#include <boost/asio/steady_timer.hpp>
 
 #include <tbb/concurrent_vector.h>
 
@@ -91,6 +92,10 @@ namespace crawlspace::server {
 
 		boost::asio::signal_set signal_set;
 
+#ifdef CRAWLSPACE_PROFILING
+		boost::asio::steady_timer heap_timer;
+#endif
+
 		tbb::concurrent_vector<std::shared_ptr<server_session>> sessions;
 
 	public:
@@ -110,6 +115,9 @@ namespace crawlspace::server {
 
 	private:
 		void accept();
+#ifdef CRAWLSPACE_PROFILING
+		void sample_heap();
+#endif
 
 	public:
 		void listen();

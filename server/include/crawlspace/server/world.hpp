@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/world.hpp>
 
 #include <boost/url/url.hpp>
@@ -31,11 +32,20 @@ namespace crawlspace::server {
 		std::pmr::vector<boost::uuids::uuid> pending_clients;
 
 	public:
+		[[nodiscard]]
+		static std::shared_ptr<server_world> create(
+				server_state&,
+				boost::asio::thread_pool&,
+				const boost::urls::url_view&);
+
+	private:
 		server_world(
 				server_state&,
 				boost::asio::thread_pool&,
-				boost::urls::url_view);
+				boost::urls::url_view,
+				world_arena&);
 
+	public:
 		~server_world();
 
 		server_world(const server_world&) = delete;

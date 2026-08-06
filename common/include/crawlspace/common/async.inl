@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.hpp>
 
 #include <boost/asio/co_spawn.hpp>
@@ -150,13 +151,19 @@ namespace crawlspace {
 					std::move(handler)(std::move(value));
 				};
 
-				auto boxed = std::make_shared<decltype(post)>(
+				auto boxed = std::allocate_shared<decltype(post)>(
+						pool_allocator<decltype(post)>{ pools::coroutine() },
 						std::move(post));
 
-				boost::asio::post(executor, [boxed] { (*boxed)(); });
+				boost::asio::post(
+						executor,
+						boost::asio::bind_allocator(
+								boost::asio::recycling_allocator<void>{},
+								[boxed] { (*boxed)(); }));
 			};
 
-			auto boxed = std::make_shared<decltype(inner)>(
+			auto boxed = std::allocate_shared<decltype(inner)>(
+					pool_allocator<decltype(inner)>{ pools::coroutine() },
 					std::move(inner));
 
 			arena.enqueue([boxed] { (*boxed)(); });

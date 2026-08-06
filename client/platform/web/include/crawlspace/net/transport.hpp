@@ -1,7 +1,8 @@
 #pragma once
 
+#include <crawlspace/common/allocator.hpp>
+
 #include <boost/asio/completion_condition.hpp>
-#include <boost/asio/streambuf.hpp>
 #include <boost/asio/thread_pool.hpp>
 
 #include <boost/asio/ip/tcp.hpp>
@@ -30,7 +31,7 @@ namespace crawlspace::net {
 	public:
 		[[nodiscard]]
 		boost::asio::awaitable<boost::system::error_code> read(
-				boost::asio::streambuf&,
+				packet_streambuf&,
 				decltype(boost::asio::transfer_exactly(0)));
 
 		[[nodiscard]]

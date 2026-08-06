@@ -28,7 +28,7 @@ namespace crawlspace::net {
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_reliable_transport::read(
-			boost::asio::streambuf& buffer,
+			packet_streambuf& buffer,
 			const decltype(boost::asio::transfer_exactly(0)) size) {
 
 		boost::system::error_code error{};

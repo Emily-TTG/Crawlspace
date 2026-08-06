@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 
@@ -49,9 +50,6 @@ namespace crawlspace {
 	};
 
 	// TODO(Emily): Timeout session reads.
-	// TODO(Emily): Boost.Pool allocation for packet read/send buffer --
-	//				https://github.com/microsoft/mimalloc backend?
-	// TODO(Emily): ASIO `recycling_allocator` for coro frames.
 	template<typename child, typename transport>
 	class session : public std::enable_shared_from_this<child> {
 		friend child;
@@ -69,8 +67,10 @@ namespace crawlspace {
 
 		strand_type strand;
 
+		std::pmr::memory_resource* packet_resource;
+
 		transport reliable;
-		boost::asio::streambuf buffer;
+		packet_streambuf buffer;
 
 		bool schedule_next;
 
@@ -115,7 +115,7 @@ namespace crawlspace {
 		std::optional<type> get();
 
 		[[nodiscard]]
-		std::optional<std::pmr::vector<std::byte>> get_bytes(std::size_t);
+		std::optional<byte_buffer> get_bytes(std::size_t);
 
 		template<typename type, typename child_delayed = child>
 		requires has_handler<child_delayed, type>
@@ -179,7 +179,7 @@ namespace crawlspace {
 
 		template<typename type>
 		[[nodiscard]]
-		std::unique_ptr<std::pmr::vector<std::byte>> make_datagram(const type&);
+		std::unique_ptr<byte_buffer> make_datagram(const type&);
 
 		template<typename type>
 		requires has_handler<child, type>

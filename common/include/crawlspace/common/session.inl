@@ -38,7 +38,11 @@ namespace crawlspace {
 					io_pool,
 					fiber_name.c_str(),
 					profile::group::session)),
+			packet_resource(pools::packet()),
 			reliable(std::move(reliable)),
+			buffer(
+					(std::numeric_limits<std::size_t>::max)(),
+					pool_allocator<char>{ packet_resource }),
 			schedule_next(true),
 			secure{},
 			schedule_finish_secure(false),
@@ -166,7 +170,7 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	[[nodiscard]]
-	std::optional<std::pmr::vector<std::byte>>
+	std::optional<byte_buffer>
 			session<child, transport>::get_bytes(const std::size_t length) {
 
 		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
@@ -175,11 +179,11 @@ namespace crawlspace {
 
 		CRAWLSPACE_PROFILE_ZONE_VALUE(length);
 
-		std::pmr::vector<std::byte> result(length);
+		byte_buffer result(length, packet_resource);
 
 		if(secure.stage == secure_stage::encrypted) {
 			const std::size_t size = length + protocol::ciphertext_overhead;
-			std::pmr::vector<std::byte> intermediate(size);
+			byte_buffer intermediate(size, packet_resource);
 
 			boost::asio::buffer_copy(
 					boost::asio::buffer(
@@ -454,7 +458,7 @@ namespace crawlspace {
 		profile::counters::packets_sent.add();
 		profile::counters::bytes_sent.add(static_cast<std::int64_t>(size));
 
-		std::pmr::vector<std::byte> data(size);
+		byte_buffer data(size, packet_resource);
 
 		constexpr protocol::packet_header header{
 				protocol::type_from_data<type>
@@ -889,7 +893,7 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	template<typename type>
-	std::unique_ptr<std::pmr::vector<std::byte>>
+	std::unique_ptr<byte_buffer>
 			session<child, transport>::make_datagram(
 			const type& packet) {
 
@@ -921,7 +925,7 @@ namespace crawlspace {
 
 		++secure.datagram_send_sequence;
 
-		auto data = std::make_unique<std::pmr::vector<std::byte>>(size);
+		auto data = std::make_unique<byte_buffer>(size, packet_resource);
 
 		auto* header = reinterpret_cast<protocol::datagram_header*>(
 				data->data());

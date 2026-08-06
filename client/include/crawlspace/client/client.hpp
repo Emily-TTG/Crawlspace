@@ -50,9 +50,9 @@ namespace crawlspace::client {
 
 		bool datagram_active;
 
-		boost::unordered::unordered_flat_map<
+		boost::unordered::pmr::unordered_flat_map<
 				boost::urls::url,
-				web_connection> web_connections;
+				web_connection> web_connections{ pools::general() };
 
 	public:
 		client_session(

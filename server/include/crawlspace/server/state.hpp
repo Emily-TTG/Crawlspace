@@ -19,6 +19,22 @@ namespace crawlspace::server {
 	class database;
 	class server_session;
 
+	using world_map = boost::unordered::pmr::concurrent_flat_map<
+			boost::urls::url,
+			std::shared_ptr<server_world>,
+			url_hash,
+			url_equal>;
+
+	using session_map = boost::unordered::pmr::concurrent_flat_map<
+			boost::uuids::uuid,
+			std::shared_ptr<server_session>>;
+
+	using web_connection_map = boost::unordered::pmr::concurrent_flat_map<
+			boost::urls::url,
+			std::shared_ptr<web_connection>,
+			url_hash,
+			url_equal>;
+
 	struct server_state {
 		tbb::task_arena generic_pool;
 
@@ -27,25 +43,14 @@ namespace crawlspace::server {
 
 		std::unique_ptr<database> database;
 
-		boost::unordered::pmr::concurrent_flat_map<
-				boost::urls::url,
-				std::shared_ptr<server_world>,
-				url_hash,
-				url_equal> worlds;
-
-		boost::unordered::pmr::concurrent_flat_map<
-				boost::uuids::uuid,
-				std::shared_ptr<server_session>> sessions;
+		world_map worlds;
+		session_map sessions;
 
 		boost::uuids::random_generator uuid_generator;
 
 		std::unique_ptr<web_proxy_provider> web_proxy;
 		std::unique_ptr<world_location_provider> world_location;
 
-		boost::unordered::pmr::concurrent_flat_map<
-				boost::urls::url,
-				std::shared_ptr<web_connection>,
-				url_hash,
-				url_equal> web_connections;
+		web_connection_map web_connections;
 	};
 }
