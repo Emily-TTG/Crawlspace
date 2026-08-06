@@ -25,6 +25,10 @@ namespace crawlspace::server {
 		read_strands.reserve(socket_count);
 		write_strands.reserve(socket_count);
 
+		read_strand_names.reserve(socket_count);
+		write_strand_names.reserve(socket_count);
+		frame_names.reserve(socket_count);
+
 		for(std::size_t index = 0; index < socket_count; ++index) {
 			auto socket = std::make_unique<net::native_unreliable_transport>(
 					logger,
@@ -39,11 +43,24 @@ namespace crawlspace::server {
 			}
 
 			sockets.push_back(std::move(socket));
-			read_strands.push_back(
-					std::make_unique<strand_type>(io_pool.get_executor()));
 
-			write_strands.push_back(
-					std::make_unique<strand_type>(io_pool.get_executor()));
+			read_strand_names.push_back(
+					std::format("datagram read {}", index));
+
+			write_strand_names.push_back(
+					std::format("datagram write {}", index));
+
+			frame_names.push_back(std::format("datagram shard {}", index));
+
+			read_strands.push_back(std::make_unique<strand_type>(make_strand(
+					io_pool,
+					read_strand_names.back().c_str(),
+					profile::group::datagram)));
+
+			write_strands.push_back(std::make_unique<strand_type>(make_strand(
+					io_pool,
+					write_strand_names.back().c_str(),
+					profile::group::datagram)));
 		}
 
 		shards.reserve(count);
@@ -54,7 +71,8 @@ namespace crawlspace::server {
 			shards.push_back(shard{
 					.transport = std::ref(*sockets[owner]),
 					.read_strand = std::ref(*read_strands[owner]),
-					.write_strand = std::ref(*write_strands[owner])
+					.write_strand = std::ref(*write_strands[owner]),
+					.frame = frame_names[owner].c_str()
 			});
 		}
 	}
@@ -66,56 +84,112 @@ namespace crawlspace::server {
 	}
 
 	awaitable datagram_listener::listen(const shard& shard) {
+		profile::name_current_thread("asio io", profile::group::io);
+
 		while(shard.transport.get().alive()) {
-			auto datagram = std::make_shared<
-					std::array<std::byte, protocol::datagram_max_size>>();
+			std::shared_ptr<
+					std::array<std::byte, protocol::datagram_max_size>> datagram;
+
+			{
+				CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
+						buffer_zone,
+						"net::datagram buffer",
+						profile::color::allocator,
+						profile::parameter::datagram_zones());
+
+				datagram = std::make_shared<
+						std::array<std::byte, protocol::datagram_max_size>>();
+			}
 
 			const auto [ received, sender, error ] =
 					co_await shard.transport.get().read(*datagram);
 
 			if(error == boost::asio::error::operation_aborted) co_return;
 
+			CRAWLSPACE_PROFILE_FRAME_BEGIN(shard.frame);
+
+			CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
+					zone,
+					"net::datagram recv",
+					profile::color::net,
+					profile::parameter::datagram_zones());
+
+			CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, received);
+
 			if(error) {
 				SPDLOG_LOGGER_ERROR(logger, error.message());
+				CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
+
 				continue;
 			}
+
+			profile::counters::datagrams_read.add();
+			profile::counters::datagram_bytes_read.add(
+					static_cast<std::int64_t>(received));
 
 			if(received <
 					sizeof(protocol::datagram_header) +
 					sizeof(protocol::datagram_footer)) {
 
+				CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
+				profile::counters::datagram_malformed.add();
+				CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
+
 				continue;
 			}
 
-			const auto* header =
-					reinterpret_cast<const protocol::datagram_header*>(
-							datagram->data());
+			{
+				const auto* header = reinterpret_cast<
+						const protocol::datagram_header*>(
+						datagram->data());
 
-			const boost::uuids::uuid uuid =
-					protocol::from_network_uuid(header->uuid);
+				const boost::uuids::uuid uuid =
+						protocol::from_network_uuid(header->uuid);
 
-			state.sessions.visit(
-					uuid,
-					[&](auto& entry) {
-						auto session = entry.second;
-						boost::asio::post(
-								session->get_strand(),
-								[session, sender, received,
-										datagram = std::move(datagram)] {
+				CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
+					lookup_zone,
+					"net::datagram session lookup",
+					profile::color::net,
+					profile::parameter::datagram_zones());
 
-									session->consume_datagram(
-											std::span(
-													datagram->data(),
-													received),
-											sender);
-								});
-					});
+				// TODO(Emily): This visitation scales very poorly.
+				state.sessions.visit(
+						uuid,
+						[&](auto& entry) {
+							auto session = entry.second;
+							boost::asio::post(
+									session->get_strand(),
+									[session, sender, received,
+											datagram = std::move(datagram)] {
+
+										session->consume_datagram(
+												std::span(
+														datagram->data(),
+														received),
+												sender);
+									});
+						});
+			}
+
+			CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
 		}
 	}
 
 	awaitable datagram_listener::write(
 			const boost::asio::ip::udp::endpoint& endpoint,
 			const std::span<const std::byte> buffer) const {
+
+		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
+				zone,
+				"net::datagram send",
+				profile::color::net,
+				profile::parameter::datagram_zones());
+
+		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, buffer.size());
+
+		profile::counters::datagrams_sent.add();
+		profile::counters::datagram_bytes_sent.add(
+				static_cast<std::int64_t>(buffer.size()));
 
 		const std::size_t hash = endpoint.address().is_v4()
 				? endpoint.address().to_v4().to_uint()

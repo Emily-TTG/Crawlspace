@@ -10,6 +10,68 @@
 #include <boost/asio/use_future.hpp>
 
 namespace crawlspace {
+#ifdef CRAWLSPACE_PROFILING
+	template<typename inner>
+	profiled_executor<inner>::profiled_executor(
+			inner executor,
+			const char* fiber,
+			const std::int32_t group) noexcept :
+			executor(std::move(executor)),
+			fiber(fiber),
+			group(group) {}
+
+	template<typename inner>
+	template<typename property>
+	requires boost::asio::can_query_v<const inner&, property>
+	decltype(auto) profiled_executor<inner>::query(const property& value) const {
+		return boost::asio::query(executor, value);
+	}
+
+	template<typename inner>
+	template<typename property>
+	requires boost::asio::can_require_v<const inner&, property>
+	auto profiled_executor<inner>::require(const property& value) const {
+		auto required = boost::asio::require(executor, value);
+
+		return profiled_executor<decltype(required)>(
+				std::move(required),
+				fiber,
+				group);
+	}
+
+	template<typename inner>
+	template<typename property>
+	requires boost::asio::can_prefer_v<const inner&, property>
+	auto profiled_executor<inner>::prefer(const property& value) const {
+		auto preferred = boost::asio::prefer(executor, value);
+
+		return profiled_executor<decltype(preferred)>(
+				std::move(preferred),
+				fiber,
+				group);
+	}
+
+	template<typename inner>
+	template<typename function>
+	void profiled_executor<inner>::execute(function&& work) const {
+		executor.execute(
+				[work = std::forward<function>(work),
+						fiber = fiber,
+						group = group]() mutable {
+
+					const profile_fiber scope(fiber, group);
+					std::move(work)();
+				});
+	}
+
+	template<typename inner>
+	bool profiled_executor<inner>::operator==(
+			const profiled_executor& other) const noexcept {
+
+		return executor == other.executor && fiber == other.fiber;
+	}
+#endif
+
 	template<
 			typename executor_type,
 			typename awaitable_type,

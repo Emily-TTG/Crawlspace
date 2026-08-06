@@ -34,7 +34,7 @@ namespace crawlspace::client {
 		if(error) co_return error;
 
 		co_return transport_pair{
-				net::reliable_transport(logger, std::move(socket)),
+				net::reliable_transport(logger, io_pool, std::move(socket)),
 				net::unreliable_transport(logger, io_pool)
 		};
 	}

@@ -24,6 +24,8 @@ namespace crawlspace {
 		boost::beast::tcp_stream stream;
 		boost::urls::url origin;
 
+		std::string fiber_name;
+
 		strand_type strand;
 
 		boost::asio::steady_timer connect_block;

@@ -3,6 +3,9 @@
 #include <crawlspace/server/server.hpp>
 #include <crawlspace/server/sinks.inl>
 
+#include <crawlspace/common/profile.hpp>
+#include <crawlspace/common/sinks.inl>
+
 #include <abnf2spirit/mime.hpp>
 
 #include <boost/asio/thread_pool.hpp>
@@ -11,7 +14,23 @@
 
 #include <sodium.h>
 
+#include <tbb/task_scheduler_observer.h>
+
 namespace crawlspace::server {
+	// ReSharper disable once CppUseInternalLinkage
+	class arena_observer final : public tbb::task_scheduler_observer {
+	public:
+		explicit arena_observer(tbb::task_arena& arena) :
+				task_scheduler_observer(arena) {
+
+			observe(true);
+		}
+
+		void on_scheduler_entry(bool) override {
+			profile::name_current_thread("tbb generic", profile::group::generic);
+		}
+	};
+
 	// ReSharper disable once CppUseInternalLinkage
 	class null_web_proxy_provider : public web_proxy_provider {
 	public:
@@ -51,8 +70,11 @@ int main() {
 		throw std::runtime_error("failed to initialize libsodium");
 	}
 
-	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
-			std::make_shared<server::isocline_sink_mt>()
+	profile::describe_program("crawlspace-server");
+
+	std::array<std::shared_ptr<spdlog::sinks::sink>, 2> sinks{
+			std::make_shared<server::isocline_sink_mt>(),
+			std::make_shared<profile_sink_mt>()
 	};
 
 	const auto hardware_concurrency = static_cast<int>(
@@ -87,12 +109,22 @@ int main() {
 			.web_connections = {}
 	};
 
+	server::arena_observer arena_observer(state.generic_pool);
+
+	profile::describe(std::format("io threads: {}", io_threads));
+	profile::describe(std::format(
+			"generic threads: {}",
+			generic_thread_count));
+
+	profile::describe(std::format("datagram concurrency: {}", io_threads));
+	profile::describe(std::format("listen port: {}", protocol::port));
+
 	state.database = std::make_unique<server::database>(
 			io_pool,
 			state,
 			"crawlspace.db");
 
-	server::server server(io_pool, state, 2424, io_threads);
+	server::server server(io_pool, state, protocol::port, io_threads);
 	server.listen();
 
 	server::console console(io_pool, state, server);

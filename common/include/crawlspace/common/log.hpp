@@ -11,4 +11,6 @@ namespace crawlspace {
 	void apply_logger_defaults(
 			const std::shared_ptr<spdlog::logger>&,
 			const logger_config&);
+
+	void set_global_log_level(spdlog::level::level_enum);
 }

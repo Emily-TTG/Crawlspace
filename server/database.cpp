@@ -23,7 +23,10 @@ namespace crawlspace::server {
 			const std::filesystem::path& database_file) :
 			logger(std::make_shared<spdlog::logger>("database")),
 			state(state),
-			strand(context.get_executor()) {
+			strand(make_strand(
+					context,
+					"database",
+					profile::group::database)) {
 
 		apply_logger_defaults(logger, state.logger_config);
 
@@ -44,6 +47,10 @@ namespace crawlspace::server {
 		}
 
 		try {
+			CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+					"db::apply schema",
+					profile::color::database);
+
 			sql->exec(std::string(sql_schema));
 		}
 		catch(const SQLite::Exception& exception) {
@@ -134,11 +141,19 @@ namespace crawlspace::server {
 
 		co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
 
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"db::register_user",
+				profile::color::database);
+
 		std::array<char, crypto_pwhash_STRBYTES> hashed{};
 
 		const auto hash_result = co_await coroutine::dispatch_arena<int>(
 				state.generic_pool,
 				[&] {
+					CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+							"crypto::pwhash",
+							profile::color::crypto);
+
 					return crypto_pwhash_str(
 							hashed.data(),
 							password.c_str(),
@@ -181,6 +196,10 @@ namespace crawlspace::server {
 
 		co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
 
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"db::delete_user",
+				profile::color::database);
+
 		try {
 			delete_user_statement->reset();
 			delete_user_statement->bind(
@@ -209,6 +228,12 @@ namespace crawlspace::server {
 			const std::string& name) const {
 
 		co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
+
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"db::lookup_user_by_name",
+				profile::color::database);
+
+		CRAWLSPACE_PROFILE_ZONE_TEXT(name.data(), name.size());
 
 		user_lookup result{};
 

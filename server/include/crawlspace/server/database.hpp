@@ -6,6 +6,8 @@
 
 #include <boost/uuid/uuid.hpp>
 
+#include <filesystem>
+
 namespace SQLite {
 	class Database;
 	class Statement;

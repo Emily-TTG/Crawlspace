@@ -2,6 +2,8 @@
 
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
+#include <crawlspace/common/profile.hpp>
+#include <crawlspace/common/sinks.inl>
 
 #include <boost/asio/thread_pool.hpp>
 
@@ -18,8 +20,11 @@ int main() {
 		throw std::runtime_error("failed to initialize libsodium");
 	}
 
-	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
-			std::make_shared<spdlog::sinks::stdout_sink_mt>()
+	profile::describe_program("crawlspace-client");
+
+	std::array<std::shared_ptr<spdlog::sinks::sink>, 2> sinks{
+			std::make_shared<spdlog::sinks::stdout_sink_mt>(),
+			std::make_shared<profile_sink_mt>()
 	};
 
 	const logger_config settings{
@@ -30,6 +35,11 @@ int main() {
 	const auto logger = std::make_shared<spdlog::logger>("client");
 	apply_logger_defaults(logger, settings);
 
+	// TODO(Emily): Under Emscripten we should try and keep down the thread
+	//              count or even investigate keeping everything multiplexed
+	//              depending on if profiles say it's viable even on mobile
+	//              devices. Additional threads require workers that can bloat
+	//              load times.
 	boost::asio::thread_pool io_pool{};
 
 	auto connect_future = coroutine::spawn_future(
@@ -46,7 +56,7 @@ int main() {
 
 	auto result = connect_future.get();
 	if(!result) {
-		throw std::runtime_error(fmt::format(
+		throw std::runtime_error(std::format(
 				"failed to connect: {}",
 				result.assume_error().message()));
 	}
@@ -56,7 +66,7 @@ int main() {
 			io_pool,
 			std::move(result.assume_value()));
 
-	coroutine::spawn_detached(io_pool, session->listen());
+	coroutine::spawn_detached(session->get_strand(), session->listen());
 
 	coroutine::spawn_detached(
 			io_pool,

@@ -12,8 +12,10 @@
 namespace crawlspace::net {
 	native_reliable_transport::native_reliable_transport(
 			const std::shared_ptr<spdlog::logger>& logger,
+			boost::asio::thread_pool& pool,
 			boost::asio::ip::tcp::socket&& socket) :
 			logger(logger),
+			pool(pool),
 			socket(std::move(socket)) {}
 
 	native_reliable_transport::~native_reliable_transport() = default;
@@ -78,10 +80,8 @@ namespace crawlspace::net {
 		return socket.remote_endpoint();
 	}
 
-	boost::asio::thread_pool& native_reliable_transport::get_executor() {
-		return static_cast<boost::asio::thread_pool&>(boost::asio::query( // NOLINT(cppcoreguidelines-pro-type-static-cast-downcast)
-				socket.get_executor(),
-				boost::asio::execution::context));
+	boost::asio::thread_pool& native_reliable_transport::get_executor() const {
+		return pool.get();
 	}
 
 	native_unreliable_transport::native_unreliable_transport(
@@ -202,6 +202,10 @@ namespace crawlspace::net {
 			const boost::asio::ip::address& address,
 			const bool allow_local_peer) {
 
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"net::filter endpoint",
+				profile::color::net);
+
 		if(allow_local_peer && is_local_peer(address)) return false;
 
 		if(address.is_loopback() ||
@@ -260,6 +264,12 @@ namespace crawlspace::net {
 			const boost::asio::ip::port_type default_port,
 			const std::shared_ptr<spdlog::logger>& logger,
 			const resolve_flags::type flags) {
+
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"net::resolve",
+				profile::color::net);
+
+		CRAWLSPACE_PROFILE_ZONE_TEXT(url.buffer().data(), url.buffer().size());
 
 		boost::system::error_code error{};
 

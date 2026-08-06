@@ -29,7 +29,24 @@ check_ipo_supported()
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
 option(CRAWLSPACE_APPLE_X86 "Enable x86-specific options on Apple targets" OFF)
+option(CRAWLSPACE_PROFILING "Enable runtime profiling with Tracy" OFF)
+option(CRAWLSPACE_PROFILING_PUBLIC "Enable profiling from non-local Tracy" OFF)
+option(CRAWLSPACE_PROFILE_ALLOCATIONS "Report allocations to Tracy" OFF)
+set(CRAWLSPACE_PROFILE_ALLOCATION_CALLSTACK_DEPTH "0" CACHE STRING "Callstack depth for profiled allocations")
 set(CRAWLSPACE_USERNAME_MAX "32" CACHE STRING "The maximum username length")
+
+if(EMSCRIPTEN AND CRAWLSPACE_PROFILING)
+	message(FATAL_ERROR "Profiling is unsupported under Emscripten")
+endif()
+
+# TODO(Emily): Following flags needed globally under Emscripten builds:
+#              - `-fwasm-exceptions`
+#              - `-sENVIRONMENT=web`
+#              - `-sFILESYSTEM=0`
+#              - `--closure 1`
+#              - `-sMALLOC=emmalloc`
+#              - `-sEXPORTED_RUNTIME_METHODS=[]`
+#              - `-sSTRICT=1`
 
 set(
 		CMAKE_MSVC_RUNTIME_LIBRARY
@@ -49,10 +66,9 @@ function(crawlspace_default_options TARGET)
 		c_strict_diagnostics(${TARGET})
 	endif()
 
-	set_target_properties(${TARGET} PROPERTIES
-			INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
-			INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
-			INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE)
+	set_target_properties(
+			${TARGET} PROPERTIES
+			INTERPROCEDURAL_OPTIMIZATION TRUE)
 
 	target_compile_options(
 			${TARGET} PRIVATE

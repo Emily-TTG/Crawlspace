@@ -6,7 +6,6 @@
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
-#include <boost/asio/thread_pool.hpp>
 
 namespace crawlspace {
 	template<typename type, typename parameter>
@@ -65,6 +64,8 @@ namespace crawlspace {
 
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
+
+		std::string fiber_name;
 
 		strand_type strand;
 

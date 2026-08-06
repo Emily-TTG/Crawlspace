@@ -15,6 +15,14 @@ namespace crawlspace::server {
 			state(state),
 			stage(stage::loading) {
 
+		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
+				"world::load",
+				profile::color::world);
+
+		CRAWLSPACE_PROFILE_ZONE_TEXT(
+				world_manifest.buffer().data(),
+				world_manifest.buffer().size());
+
 		apply_logger_defaults(logger, state.logger_config);
 
 		SPDLOG_LOGGER_INFO(logger, "initiating world load...");

@@ -1,0 +1,8 @@
+#pragma once
+
+namespace crawlspace {
+	inline constexpr std::string_view version_commit = "@CRAWLSPACE_VERSION_COMMIT@";
+	inline constexpr std::string_view version_build_type = "@CMAKE_BUILD_TYPE@";
+	inline constexpr std::string_view version_compiler =
+			"@CMAKE_CXX_COMPILER_ID@ @CMAKE_CXX_COMPILER_VERSION@";
+}

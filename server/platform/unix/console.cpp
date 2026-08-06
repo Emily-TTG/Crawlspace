@@ -2,6 +2,8 @@
 
 #include <crawlspace/common/syscall.hpp>
 
+#include <iostream>
+
 #include <termios.h>
 #include <unistd.h>
 

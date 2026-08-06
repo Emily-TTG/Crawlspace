@@ -4,7 +4,6 @@
 
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/streambuf.hpp>
-#include <boost/asio/thread_pool.hpp>
 
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
@@ -16,11 +15,14 @@ namespace crawlspace::net {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
+		std::reference_wrapper<boost::asio::thread_pool> pool;
+
 		boost::asio::ip::tcp::socket socket;
 
 	public:
 		explicit native_reliable_transport(
 				const std::shared_ptr<spdlog::logger>&,
+				boost::asio::thread_pool&,
 				boost::asio::ip::tcp::socket&&);
 
 	public:
@@ -31,7 +33,8 @@ namespace crawlspace::net {
 				const native_reliable_transport&) noexcept = delete;
 
 		native_reliable_transport(native_reliable_transport&&) noexcept;
-		native_reliable_transport& operator=(native_reliable_transport&&) noexcept;
+		native_reliable_transport& operator=(
+				native_reliable_transport&&) noexcept;
 
 	public:
 		[[nodiscard]]
@@ -52,7 +55,7 @@ namespace crawlspace::net {
 		boost::asio::ip::tcp::endpoint get_remote_endpoint() const;
 
 		[[nodiscard]]
-		boost::asio::thread_pool& get_executor();
+		boost::asio::thread_pool& get_executor() const;
 	};
 
 	class native_unreliable_transport {

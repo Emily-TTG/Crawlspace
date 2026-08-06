@@ -66,6 +66,8 @@ namespace crawlspace::server {
 	}
 
 	void console::read() {
+		profile::name_current_thread("console", profile::group::console);
+
 		while(true) {
 			while(!last_processed.load(std::memory_order_acquire)) {
 				std::this_thread::yield();
@@ -105,6 +107,9 @@ namespace crawlspace::server {
 	}
 
 	void console::dispatch(const std::string_view line) {
+		CRAWLSPACE_PROFILE_ZONE_NAMED("console::dispatch");
+		CRAWLSPACE_PROFILE_ZONE_TEXT(line.data(), line.size());
+
 		auto command = line
 				| std::views::split(' ')
 				| std::views::transform(
