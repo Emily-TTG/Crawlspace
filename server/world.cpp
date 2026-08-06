@@ -38,11 +38,11 @@ namespace crawlspace::server {
 							logger,
 							io_pool);
 
+					connection = pair.second;
+
 					connection->dispatch_connect(
 							std::move(connection_key),
 							state.config.allow_world_asset_from_local_peer);
-
-					connection = pair.second;
 				},
 				[&](auto& pair) {
 					connection = pair.second;
