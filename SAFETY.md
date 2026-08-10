@@ -1,5 +1,8 @@
 ## Safety
 
+This policy is to be made available to all users and prospective users of
+Crawlspace.
+
 As a platform processing user personal data and UGC -- we have an obligation to
 protect users' data and allow them to exercise their rights over that data,
 protect users from illicit material, and report illegal material to the
@@ -9,7 +12,7 @@ We will need to directly consult with the National Cyber Security Centre (NCSC)
 to refine this plan moving forward.
 
 Crawlspace UGC has two primary modes of storage/delivery:
-- 1st-party account-wise world uploads
+- 1st-party account-wise world manifest uploads
 - 3rd-party remotes hosting asset files
 
 In the 1st-party case, we have a legal duty to prevent the upload/serving of
@@ -80,7 +83,7 @@ The key strategies to take away from the following sections is:
 - Proactively scan for CSAM in any uploaded or proxied UGC to the best of
 our ability given current detection technologies.
 - Keep the core server logs so that breaches can be provided with forensic
-data to aid law enforcement. As-is logins provide a session IP->UUID
+data to aid law enforcement. As-is logins provide a session `IP->UUID`
 association, and most substantive user interaction produces logs. The only key
 concern could be a disconnect between the CDN+proxy and the game server which
 will need to be handled via. additional context tagging on the CDN+proxy to
@@ -247,7 +250,7 @@ which coordinates directly with federal police.
 - **Unhandled Regions**
 
 In many developing nations, the local criminal code states that CSAM is
-illegal, but there is zero regulatory infrastructure for technology companies.
+illegal, but there is no regulatory infrastructure for technology companies.
 There are no national hotlines, and local police departments lack the
 cyber-forensics units required to handle digital evidence or server logs.
 
