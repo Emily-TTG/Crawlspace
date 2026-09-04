@@ -33,31 +33,26 @@ namespace crawlspace::server {
 	};
 
 	// ReSharper disable once CppUseInternalLinkage
-	class null_web_proxy_provider : public web_proxy_provider {
-	public:
-		boost::outcome_v2::result<boost::urls::url> proxy_url(
-				boost::urls::url_view) override;
-	};
-
-	// ReSharper disable once CppUseInternalLinkage
 	class null_world_location_provider : public world_location_provider {
 	public:
 		boost::outcome_v2::result<std::optional<boost::urls::url>>
 				world_location(boost::urls::url_view) override;
+
+		boost::outcome_v2::result<void> post_location(
+				boost::urls::url_view) override;
 	};
-
-	boost::outcome_v2::result<boost::urls::url>
-			null_web_proxy_provider::proxy_url(
-			const boost::urls::url_view url) {
-
-		return { url };
-	}
 
 	boost::outcome_v2::result<std::optional<boost::urls::url>>
 			null_world_location_provider::world_location(
 			boost::urls::url_view) {
 
 		return { std::nullopt };
+	}
+
+	boost::outcome_v2::result<void> null_world_location_provider::post_location(
+			boost::urls::url_view) {
+
+		return boost::outcome_v2::success();
 	}
 }
 
@@ -95,24 +90,27 @@ int main() {
 			1);
 
 	server::server_state state{
-			.generic_pool = tbb::task_arena(generic_thread_count),
+			.common = {
+					.generic_pool = tbb::task_arena(generic_thread_count),
+					.web_connections = web_connection_map(pools::general())
+			},
 			.logger_config = {
 					.sinks = sinks,
 					.pattern = pattern
 			},
+			// TODO(Emily): Config file and environment override loading.
 			.config = {
-					.allow_world_asset_from_local_peer = true
+					.allow_world_asset_from_local_peer = true,
+					.proxy_base = std::nullopt
 			},
 			.database = {},
 			.worlds = server::world_map(pools::general()),
 			.sessions = server::session_map(pools::general()),
 			.uuid_generator = {},
-			.web_proxy = std::make_unique<server::null_web_proxy_provider>(),
-			.world_location = std::make_unique<server::null_world_location_provider>(),
-			.web_connections = server::web_connection_map(pools::general())
+			.world_location = std::make_unique<server::null_world_location_provider>()
 	};
 
-	server::arena_observer arena_observer(state.generic_pool);
+	server::arena_observer arena_observer(state.common.generic_pool);
 
 	profile::describe(std::format("io threads: {}", io_threads));
 	profile::describe(std::format(

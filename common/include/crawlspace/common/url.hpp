@@ -7,7 +7,7 @@ namespace crawlspace {
 		using is_transparent = void;
 
 		[[nodiscard]]
-		std::size_t operator()(const boost::urls::url_view&) const noexcept;
+		std::size_t operator()(boost::urls::url_view) const noexcept;
 	};
 
 	struct url_equal {
@@ -15,7 +15,7 @@ namespace crawlspace {
 
 		[[nodiscard]]
 		bool operator()(
-				const boost::urls::url_view&,
-				const boost::urls::url_view&) const noexcept;
+				boost::urls::url_view,
+				boost::urls::url_view) const noexcept;
 	};
 }

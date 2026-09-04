@@ -119,11 +119,13 @@ namespace crawlspace::protocol {
 	};
 
 	struct [[gnu::packed]] request_world_join {
-		freeform url;
+		freeform world_manifest_url;
 	};
 
 	struct [[gnu::packed]] request_world_join_response {
-		freeform proxied_url;
+		blake3_hash world_manifest_hash;
+		bool do_proxy;
+		freeform proxy_base_url;
 	};
 
 	enum class world_join_failure_reason {

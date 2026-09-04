@@ -14,18 +14,21 @@
 		"teapot-obj": {
 			"location": "remote",
 			"format": "model/obj",
-			"source": "https://graphics.stanford.edu/courses/cs148-10-summer/as3/code/as3/teapot.obj"
+			"source": "https://graphics.stanford.edu/courses/cs148-10-summer/as3/code/as3/teapot.obj",
+			"hash": "blake3:e8fa6a0bfbed3275cc5ccd682e1cffab047480d4e6845290207758cf8c0ac82f"
 		},
 		"xp-wallpaper": {
 			"location": "remote",
 			"format": "image/jpeg",
 			"source": "https://wallpaperaccess.com/full/2060550.jpg",
+			"hash": "blake3:dedfa9d54cb2695447ee6e5a08afaddba73b0a875e4d7159c1fa72235227b279",
 			"lazy": true
 		},
 		"wood-material": {
 			"location": "remote",
 			"format": "model/mtl",
-			"source": "https://raw.githubusercontent.com/gre-42/MGame/master/data/models/opengameart/Wood/Wood.mtl"
+			"source": "https://raw.githubusercontent.com/gre-42/MGame/master/data/models/opengameart/Wood/Wood.mtl",
+			"hash": "blake3:46684af41cc857c6c37f705121a31b3859ce726f04186490a0038fbd05c810c8"
 		}
 	},
 	"scene": {

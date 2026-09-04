@@ -148,7 +148,7 @@ namespace crawlspace::server {
 		std::array<char, crypto_pwhash_STRBYTES> hashed{};
 
 		const auto hash_result = co_await coroutine::dispatch_arena<int>(
-				state.generic_pool,
+				state.common.generic_pool,
 				[&] {
 					CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
 							"crypto::pwhash",

@@ -79,7 +79,7 @@ namespace crawlspace::server {
 		}
 
 		const auto verify_result = co_await coroutine::dispatch_arena<int>(
-				state.generic_pool,
+				state.common.generic_pool,
 				[&] {
 					CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
 							"crypto::pwhash verify",
@@ -235,13 +235,12 @@ namespace crawlspace::server {
 			co_return;
 		}
 
-		const auto proxied = state.web_proxy->proxy_url(url.unsafe_value());
-		if(!proxied) {
+		if(state.config.proxy_base) {
+			// TODO(Emily): Implement content proxy.
+
 			SPDLOG_LOGGER_ERROR(
 					logger,
-					"failed to produce proxy url for '{}': {}",
-					url.unsafe_value().buffer(),
-					proxied.assume_error().to_string());
+					"content proxy handling not yet implemented");
 
 			co_await send<protocol::request_world_join_failure>({
 					protocol::world_join_failure_reason::internal_server_error
@@ -269,7 +268,7 @@ namespace crawlspace::server {
 
 		if(location.assume_value()) {
 			// TODO(Emily): Implement client redirect from central world
-			//	            registry.
+			//	            directory.
 
 			SPDLOG_LOGGER_ERROR(
 					logger,
@@ -280,6 +279,28 @@ namespace crawlspace::server {
 			});
 
 			co_return;
+		}
+		// ReSharper disable once CppRedundantElseKeywordInsideCompoundStatement
+		else {
+			if(const auto result = state.world_location->post_location(world_key);
+					!result) {
+
+				SPDLOG_LOGGER_ERROR(
+						logger,
+						"failed to post ownership of world '{}': {}",
+						world_key.buffer(),
+						result.assume_error().to_string());
+
+				// TODO(Emily): Get a more descriptive error here -- we may
+				//              have raced with another server and just need to
+				//              redirect the client.
+
+				co_await send<protocol::request_world_join_failure>({
+						protocol::world_join_failure_reason::internal_server_error
+				});
+
+				co_return;
+			}
 		}
 
 		{
@@ -297,7 +318,7 @@ namespace crawlspace::server {
 						pair.second = server_world::create(
 								state,
 								reliable.get_executor(),
-								proxied.assume_value());
+								url.unsafe_value());
 
 						world = pair.second;
 						profile::counters::worlds.add();
@@ -307,7 +328,7 @@ namespace crawlspace::server {
 					});
 		}
 
-		world->add_pending_client(uuid);
+		world->add_pending_client(shared_from_this());
 
 		stage = session_stage::joining_world;
 
@@ -352,6 +373,12 @@ namespace crawlspace::server {
 
 		apply_logger_defaults(server_logger, state.logger_config);
 		apply_logger_defaults(session_logger, state.logger_config);
+
+		if(state.config.allow_world_asset_from_local_peer) {
+			SPDLOG_LOGGER_WARN(
+					server_logger,
+					"loading assets from local peers is enabled");
+		}
 
 		signal_set.async_wait([&](
 				const boost::system::error_code& error,

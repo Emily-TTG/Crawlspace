@@ -25,6 +25,17 @@ Server fetches `world.json` (Possibly also fetches meshes needed for
 mesh colliders). Clients are responsible for dispatching requests for assets
 via. the proxy.
 
+#### Proxy Design
+
+Native application fetcher, possibly guarded and edge cached by Nginx. On world
+load, the server gives the client a base proxy URL for requests, and begins its
+own internal proxied load of required assets. The fetcher receives a request
+to `{proxy-base}/{world-manfiest-hash}/{asset-hash}`, checks the global
+world directory (which will map `resident game server`-`normalized world url`-
+`world manifest hash`) for the world manifest hash, then allows requests to
+flow through while doing relevant content scanning and filtering required by
+the proxy.
+
 #### Doom/Quake/Source-style Entity I/O
 
 Every entity has named outputs/events and inputs/commands.

@@ -9,7 +9,8 @@ namespace crawlspace::server {
 	std::shared_ptr<server_world> server_world::create(
 			server_state& state,
 			boost::asio::thread_pool& io_pool,
-			const boost::urls::url_view& world_manifest) {
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view world_manifest) {
 
 		auto arena = std::make_unique<world_arena>();
 
@@ -40,7 +41,7 @@ namespace crawlspace::server {
 			logger(std::make_shared<spdlog::logger>(world_manifest.buffer())),
 			state(state),
 			stage(stage::loading),
-			pending_clients(arena.world_resource()) {
+			clients(arena.world_resource()) {
 
 		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
 				"world::load",
@@ -57,8 +58,10 @@ namespace crawlspace::server {
 		boost::urls::url connection_key = normalize_connection_key(
 				world_manifest);
 
+		// TODO(Emily): Request routing via. proxy should be handled in here.
+
 		std::shared_ptr<web_connection> connection{};
-		state.web_connections.try_emplace_and_visit(
+		state.common.web_connections.try_emplace_and_visit(
 				connection_key,
 				[&](auto& pair) {
 					pair.second = std::make_shared<web_connection>(
@@ -78,11 +81,19 @@ namespace crawlspace::server {
 
 	server_world::~server_world() = default;
 
-	void server_world::add_pending_client(const boost::uuids::uuid& uuid) {
-		pending_clients.emplace_back(uuid);
+	void server_world::add_pending_client(
+			const std::shared_ptr<server_session>& session) {
+
+		if(stage == stage::ready) {
+			// TODO(Emily): Immediately inform the client that the world is
+			//              ready.
+		}
+
+		clients.emplace_back(session);
 	}
 
-	boost::urls::url normalize_world_key(const boost::urls::url_view& base) {
+	// ReSharper disable once CppPassValueParameterByConstReference
+	boost::urls::url normalize_world_key(const boost::urls::url_view base) {
 		boost::urls::url key;
 
 		key.set_scheme_id(base.scheme_id());

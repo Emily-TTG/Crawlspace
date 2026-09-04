@@ -2,7 +2,8 @@
 
 namespace crawlspace {
 	boost::urls::url normalize_connection_key(
-			const boost::urls::url_view& base) {
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view base) {
 
 		boost::urls::url key;
 

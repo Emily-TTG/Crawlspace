@@ -14,6 +14,8 @@
 
 #include <sodium/utils.h>
 
+// TODO(Emily): Cryptography should probably be pulled out of line.
+
 namespace crawlspace {
 	static constexpr auto cryptographic_exchange_error =
 			"cryptographic exchange failed";
@@ -534,8 +536,8 @@ namespace crawlspace {
 		auto self = this->shared_from_this();
 
 		if(crypto_kx_keypair(
-				secure.public_key.data(),
-				secure.private_key.data()) == -1) {
+				reinterpret_cast<unsigned char*>(secure.public_key.data()),
+				reinterpret_cast<unsigned char*>(secure.private_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();
@@ -837,11 +839,11 @@ namespace crawlspace {
 
 		if(!secure.have_datagram_key) {
 			if(crypto_kdf_derive_from_key(
-					secure.datagram_receive_key.data(),
+					reinterpret_cast<unsigned char*>(secure.datagram_receive_key.data()),
 					secure.datagram_receive_key.size(),
 					datagram_key_id,
 					datagram_context_string.data(),
-					secure.receive_key.data()) == -1) {
+					reinterpret_cast<unsigned char*>(secure.receive_key.data())) == -1) {
 
 				SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 				schedule_next = false;
@@ -849,11 +851,11 @@ namespace crawlspace {
 			}
 
 			if(crypto_kdf_derive_from_key(
-					secure.datagram_transmit_key.data(),
+					reinterpret_cast<unsigned char*>(secure.datagram_transmit_key.data()),
 					secure.datagram_transmit_key.size(),
 					datagram_key_id,
 					datagram_context_string.data(),
-					secure.transmit_key.data()) == -1) {
+					reinterpret_cast<unsigned char*>(secure.transmit_key.data())) == -1) {
 
 				SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 				schedule_next = false;
@@ -883,12 +885,12 @@ namespace crawlspace {
 
 		crypto_auth_hmacsha512256_state state{};
 
-		return crypto_auth_hmacsha512256_init(&state, key.data(), key.size()) != -1 &&
+		return crypto_auth_hmacsha512256_init(&state, reinterpret_cast<const unsigned char*>(key.data()), key.size()) != -1 &&
 				crypto_auth_hmacsha512256_update(&state, reinterpret_cast<const unsigned char*>(header.uuid.data()), header.uuid.size()) != -1 &&
 				crypto_auth_hmacsha512256_update(&state, reinterpret_cast<const unsigned char*>(&header.sequence), sizeof(header.sequence)) != -1 &&
 				crypto_auth_hmacsha512256_update(&state, reinterpret_cast<const unsigned char*>(&header.header.type), sizeof(header.header.type)) != -1 &&
 				crypto_auth_hmacsha512256_update(&state, reinterpret_cast<const unsigned char*>(data.data()), data.size()) != -1 &&
-				crypto_auth_hmacsha512256_final(&state, out.data()) != -1;
+				crypto_auth_hmacsha512256_final(&state, reinterpret_cast<unsigned char*>(out.data())) != -1;
 	}
 
 	template<typename child, typename transport>
@@ -1012,8 +1014,8 @@ namespace crawlspace {
 		}
 
 		if(crypto_kx_keypair(
-				secure.public_key.data(),
-				secure.private_key.data()) == -1) {
+				reinterpret_cast<unsigned char*>(secure.public_key.data()),
+				reinterpret_cast<unsigned char*>(secure.private_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();
@@ -1021,11 +1023,11 @@ namespace crawlspace {
 		}
 
 		if(crypto_kx_server_session_keys(
-				secure.receive_key.data(),
-				secure.transmit_key.data(),
-				secure.public_key.data(),
-				secure.private_key.data(),
-				request.client_public_key.data()) == -1) {
+				reinterpret_cast<unsigned char*>(secure.receive_key.data()),
+				reinterpret_cast<unsigned char*>(secure.transmit_key.data()),
+				reinterpret_cast<unsigned char*>(secure.public_key.data()),
+				reinterpret_cast<unsigned char*>(secure.private_key.data()),
+				reinterpret_cast<const unsigned char*>(request.client_public_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();
@@ -1061,11 +1063,11 @@ namespace crawlspace {
 		}
 
 		if(crypto_kx_client_session_keys(
-				secure.receive_key.data(),
-				secure.transmit_key.data(),
-				secure.public_key.data(),
-				secure.private_key.data(),
-				response.server_public_key.data()) == -1) {
+				reinterpret_cast<unsigned char*>(secure.receive_key.data()),
+				reinterpret_cast<unsigned char*>(secure.transmit_key.data()),
+				reinterpret_cast<unsigned char*>(secure.public_key.data()),
+				reinterpret_cast<unsigned char*>(secure.private_key.data()),
+				reinterpret_cast<const unsigned char*>(response.server_public_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();
@@ -1080,8 +1082,8 @@ namespace crawlspace {
 		protocol::secret_stream_header header{};
 		if(crypto_secretstream_xchacha20poly1305_init_push(
 				&secure.stream,
-				header.data(),
-				secure.transmit_key.data()) == -1) {
+				reinterpret_cast<unsigned char*>(header.data()),
+				reinterpret_cast<unsigned char*>(secure.transmit_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();
@@ -1109,8 +1111,8 @@ namespace crawlspace {
 
 		if(crypto_secretstream_xchacha20poly1305_init_pull(
 				&secure.stream,
-				stream.header.data(),
-				secure.receive_key.data()) == -1) {
+				reinterpret_cast<const unsigned char*>(stream.header.data()),
+				reinterpret_cast<unsigned char*>(secure.receive_key.data())) == -1) {
 
 			SPDLOG_LOGGER_ERROR(logger, cryptographic_exchange_error);
 			co_await close();

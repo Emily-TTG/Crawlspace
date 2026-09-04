@@ -12,6 +12,8 @@ namespace boost::asio {
 }
 
 namespace crawlspace::server {
+	class server_session;
+
 	struct server_state;
 
 	class server_world : public world {
@@ -29,14 +31,14 @@ namespace crawlspace::server {
 		[[maybe_unused]]
 		stage stage;
 
-		std::pmr::vector<boost::uuids::uuid> pending_clients;
+		std::pmr::vector<std::shared_ptr<server_session>> clients;
 
 	public:
 		[[nodiscard]]
 		static std::shared_ptr<server_world> create(
 				server_state&,
 				boost::asio::thread_pool&,
-				const boost::urls::url_view&);
+				boost::urls::url_view);
 
 	private:
 		server_world(
@@ -55,9 +57,9 @@ namespace crawlspace::server {
 		server_world& operator=(server_world&&) noexcept = delete;
 
 	public:
-		void add_pending_client(const boost::uuids::uuid&);
+		void add_pending_client(const std::shared_ptr<server_session>&);
 	};
 
 	[[nodiscard]]
-	boost::urls::url normalize_world_key(const boost::urls::url_view&);
+	boost::urls::url normalize_world_key(boost::urls::url_view);
 }

@@ -4,5 +4,5 @@
 
 namespace crawlspace {
 	[[nodiscard]]
-	boost::urls::url normalize_connection_key(const boost::urls::url_view&);
+	boost::urls::url normalize_connection_key(boost::urls::url_view);
 }

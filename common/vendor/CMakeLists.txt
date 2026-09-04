@@ -1,5 +1,7 @@
 set(BUILD_SHARED_LIBS OFF)
 
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/abnf2spirit EXCLUDE_FROM_ALL)
+
 set(
 		BOOST_INCLUDE_LIBRARIES
 		asio
@@ -23,7 +25,7 @@ set(
 set(BOOST_RUNTIME_LINK static)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/boost SYSTEM EXCLUDE_FROM_ALL)
 
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/abnf2spirit EXCLUDE_FROM_ALL)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/blake3/c SYSTEM EXCLUDE_FROM_ALL)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/entt SYSTEM EXCLUDE_FROM_ALL)
 

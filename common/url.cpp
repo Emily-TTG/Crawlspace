@@ -4,7 +4,8 @@
 
 namespace crawlspace {
 	std::size_t url_hash::operator()(
-			const boost::urls::url_view& key) const noexcept {
+		// ReSharper disable once CppPassValueParameterByConstReference
+		const boost::urls::url_view key) const noexcept {
 
 		const auto buffer = key.buffer();
 
@@ -14,8 +15,10 @@ namespace crawlspace {
 	}
 
 	bool url_equal::operator()(
-			const boost::urls::url_view& a,
-			const boost::urls::url_view& b) const noexcept {
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view a,
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view b) const noexcept {
 
 		return a.buffer() == b.buffer();
 	}

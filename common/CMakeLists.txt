@@ -71,6 +71,7 @@ target_link_libraries(
 		Boost::uuid
 
 		abnf2spirit::mime
+		BLAKE3::blake3
 		EnTT::EnTT
 		frozen::frozen
 		function2::function2
@@ -167,6 +168,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/syscall.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/version.hpp.in
