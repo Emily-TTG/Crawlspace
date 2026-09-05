@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 4.4)
 
+# TODO(Emily): Tracy still grabs CPM stuff on fresh config.
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(EMSCRIPTEN)

@@ -81,8 +81,11 @@ target_link_libraries(
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,mimalloc-static>
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,TBB::tbb>
 		simdjson::simdjson
-		spdlog::spdlog
-		Tracy::TracyClient)
+		spdlog::spdlog)
+
+if(CRAWLSPACE_PROFILING)
+	target_link_libraries(common PUBLIC Tracy::TracyClient)
+endif()
 
 check_c_source_compiles(
 		[[

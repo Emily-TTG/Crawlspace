@@ -1,6 +1,7 @@
 #pragma once
 
 #include <crawlspace/common/allocator.hpp>
+#include <crawlspace/common/secure.hpp>
 #include <crawlspace/common/world.hpp>
 
 #include <boost/url/url.hpp>
@@ -31,6 +32,8 @@ namespace crawlspace::server {
 		[[maybe_unused]]
 		stage stage;
 
+		protocol::blake3_hash manifest_hash;
+
 		std::pmr::vector<std::shared_ptr<server_session>> clients;
 
 	public:
@@ -58,6 +61,9 @@ namespace crawlspace::server {
 
 	public:
 		void add_pending_client(const std::shared_ptr<server_session>&);
+
+		[[nodiscard]]
+		protocol::blake3_hash hash() const;
 	};
 
 	[[nodiscard]]

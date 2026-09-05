@@ -33,8 +33,17 @@ namespace crawlspace::protocol {
 			const std::span<const std::byte> freeform) {
 
 		return {
-				reinterpret_cast<const char*>(freeform.data()),
-				freeform.size()
+			reinterpret_cast<const char*>(freeform.data()),
+			freeform.size()
+	};
+	}
+
+	std::span<const std::byte> freeform_from_string(
+			const std::string_view string) {
+
+		return {
+			reinterpret_cast<const std::byte*>(string.data()),
+			string.size()
 		};
 	}
 }

@@ -2,9 +2,12 @@
 
 #### Pending Action Points
 
+- Add designated initializers to all packet struct init.
 - Need to review all `co_await` usages to ensure we're not over-eagerly
 awaiting where we could be letting operations async more cleanly before
 rejoining.
+- Need to review all the ReSharper/clang-tidy suppressions some may be overly
+noisy.
 
 #### Application Model
 

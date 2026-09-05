@@ -301,4 +301,7 @@ namespace crawlspace::protocol {
 
 	[[nodiscard]]
 	std::string_view string_from_freeform(std::span<const std::byte>);
+
+	[[nodiscard]]
+	std::span<const std::byte> freeform_from_string(std::string_view);
 }

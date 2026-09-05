@@ -121,7 +121,7 @@ namespace crawlspace::client {
 													password.size())
 									}
 							},
-							std::span(password));
+							protocol::freeform_from_string(password));
 				});
 
 		co_return;
@@ -148,13 +148,13 @@ namespace crawlspace::client {
 	awaitable client_session::send_message(const std::string_view message) {
 		co_await send<protocol::client_message>(
 				{ { static_cast<protocol::freeform_extent>(message.size()) } },
-				std::span(message));
+				protocol::freeform_from_string(message));
 	}
 
 	awaitable client_session::join_world(const boost::urls::url_view url) {
 		co_await send<protocol::request_world_join>(
 				{ { static_cast<protocol::freeform_extent>(url.size()) } },
-				std::span(url.buffer()));
+				protocol::freeform_from_string(url.buffer()));
 	}
 
 	awaitable client_session::leave_world() {

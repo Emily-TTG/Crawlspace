@@ -334,12 +334,16 @@ namespace crawlspace::server {
 
 		co_await send<protocol::request_world_join_response>(
 				{
+						world->hash(),
+						// TODO(Emily): This hardcoded to not proxy at the
+						//              moment.
+						false,
 						{
 								static_cast<protocol::freeform_extent>(
-										proxied.assume_value().size())
+										url_data.size())
 						}
 				},
-				std::span(proxied.assume_value().buffer()));
+				url_data);
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
@@ -368,8 +372,13 @@ namespace crawlspace::server {
 					state,
 					datagram_concurrency),
 			// TODO(Emily): Redirect `SIGINT` to cancel current command.
-			signal_set(io_pool, SIGINT, SIGTERM),
-			heap_timer(io_pool) {
+			signal_set(io_pool, SIGINT, SIGTERM)
+			// TODO(Emily): Some sort of `CRAWLSPACE_IF_PROFILING()`
+			//              conditional macro for this.
+#ifdef CRAWLSPACE_PROFILING
+			, heap_timer(io_pool)
+#endif
+			{
 
 		apply_logger_defaults(server_logger, state.logger_config);
 		apply_logger_defaults(session_logger, state.logger_config);

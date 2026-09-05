@@ -143,7 +143,7 @@ namespace crawlspace {
 		template<typename type, bool = false, bool = false>
 		awaitable send(
 				const type&,
-				std::span<const char> = {});
+				std::span<const std::byte> = {});
 
 		template<typename type>
 		awaitable send_datagram(const type&);

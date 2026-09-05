@@ -5,7 +5,8 @@ add_executable(client WIN32)
 crawlspace_default_options(client)
 
 target_link_libraries(client PRIVATE common)
-target_link_libraries(client PRIVATE OgreMain SDL3::SDL3-static)
+# TODO(Emily): Objective-C language enable breaks modern CMake on macOS?
+#target_link_libraries(client PRIVATE OgreMain SDL3::SDL3-static)
 
 set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
 set(CRAWLSPACE_CLIENT_WEB ${CMAKE_CURRENT_LIST_DIR}/platform/web)

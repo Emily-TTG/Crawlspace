@@ -92,6 +92,10 @@ namespace crawlspace::server {
 		clients.emplace_back(session);
 	}
 
+	protocol::blake3_hash server_world::hash() const {
+		return manifest_hash;
+	}
+
 	// ReSharper disable once CppPassValueParameterByConstReference
 	boost::urls::url normalize_world_key(const boost::urls::url_view base) {
 		boost::urls::url key;

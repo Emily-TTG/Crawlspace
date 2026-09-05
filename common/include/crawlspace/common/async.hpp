@@ -9,6 +9,8 @@
 #include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
 
+#include <oneapi/tbb/task_arena.h>
+
 namespace crawlspace {
 	using base_strand_type = boost::asio::strand<
 			boost::asio::thread_pool::executor_type>;

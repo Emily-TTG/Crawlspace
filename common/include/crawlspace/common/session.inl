@@ -409,7 +409,7 @@ namespace crawlspace {
 	template<typename type, bool do_encrypt, bool end_secure>
 	awaitable session<child, transport>::send(
 			const type& packet,
-			const std::span<const char> freeform) {
+			const std::span<const std::byte> freeform) {
 
 		static_assert(!end_secure || (end_secure && do_encrypt));
 

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <tracy/Tracy.hpp>
-
 #ifndef CRAWLSPACE_PROFILE_ALLOCATION_CALLSTACK_DEPTH
 # define CRAWLSPACE_PROFILE_ALLOCATION_CALLSTACK_DEPTH 0
 #endif
@@ -9,6 +7,8 @@
 #define CRAWLSPACE_PROFILE_DISCARD(...) ((void) sizeof((__VA_ARGS__, 0))) // NOLINT(*-sizeof-expression)
 
 #ifdef CRAWLSPACE_PROFILING
+#include <tracy/Tracy.hpp>
+
 # define CRAWLSPACE_PROFILE_ZONE ZoneScoped
 # define CRAWLSPACE_PROFILE_ZONE_NAMED(name) ZoneScopedN(name)
 # define CRAWLSPACE_PROFILE_ZONE_COLORED(color) ZoneScopedC(color)
