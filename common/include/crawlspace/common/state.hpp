@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/common/config.hpp>
 #include <crawlspace/common/url.hpp>
 
 #include <crawlspace/net/web.hpp>
@@ -9,17 +10,22 @@
 namespace crawlspace {
 	// TODO(Emily): Add xxHash to all string hashes.
 	//              Needs boost::hash_is_avalanching.
-	using web_connection_map = boost::unordered::pmr::concurrent_flat_map<
-			boost::urls::url,
-			std::shared_ptr<web_connection>,
-			url_hash,
-			url_equal>;
+	using web_connection_map = concurrent_flat_url_map<
+			std::weak_ptr<web_connection>>;
 
 	struct common_state {
+		common_config config;
+
 		tbb::task_arena generic_pool;
 
 		// TODO(Emily): When using a central proxy, this can collapse down to
 		//              a single connection.
+		// TODO(Emily): In the long run it would be nice to query each server
+		//              for HTTP/1|2|3 and multiplex/async as-possible on the
+		//              line.
+		// TODO(Emily): Who's responsible for sweeping dead connections?
+		//              They're not expensive but we shouldn't just let them
+		//              build up forever.
 		web_connection_map web_connections;
 	};
 }

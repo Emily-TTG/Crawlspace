@@ -160,6 +160,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/config.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
@@ -176,6 +177,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/version.hpp.in
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.inl
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/web.hpp>)

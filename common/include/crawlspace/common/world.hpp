@@ -1,11 +1,22 @@
 #pragma once
 
 #include <crawlspace/common/allocator.hpp>
+#include <crawlspace/common/async.hpp>
+#include <crawlspace/common/secure.hpp>
+#include <crawlspace/common/url.hpp>
+
+#include <crawlspace/net/web.hpp>
+
+namespace abnf2spirit::mime {
+	struct parsed;
+}
 
 namespace crawlspace {
 	using pool_registry = entt::basic_registry<
 			entt::entity,
 			pool_allocator<entt::entity>>;
+
+	struct common_state;
 
 	class world_arena {
 	private:
@@ -36,12 +47,40 @@ namespace crawlspace {
 		void collect() const;
 	};
 
+	struct world_asset {
+		std::optional<byte_buffer> buffer;
+		protocol::blake3_hash hash;
+	};
+
+	template<typename child>
 	class world {
-	private:
+	protected:
+		enum class stage {
+			loading,
+			ready
+		};
+
+	protected:
+		std::shared_ptr<spdlog::logger> logger;
+		boost::asio::thread_pool& io_pool;
+
+		[[maybe_unused]]
+		common_state& state;
+
+		[[maybe_unused]]
+		stage stage;
+
 		pool_registry registry;
 
+		concurrent_flat_url_map<std::shared_future<world_asset>> assets;
+
 	public:
-		explicit world(std::pmr::memory_resource*);
+		world(
+				common_state&,
+				boost::asio::thread_pool&,
+				boost::urls::url_view,
+				world_arena&);
+
 		~world();
 
 		world(const world&) = delete;
@@ -49,5 +88,19 @@ namespace crawlspace {
 
 		world(world&&) noexcept = delete;
 		world& operator=(world&&) noexcept = delete;
+
+	public:
+		std::shared_future<world_asset> load_buffered_asset(
+				boost::urls::url_view,
+				const abnf2spirit::mime::parsed&);
+
+		void load_streamed_asset(boost::urls::url_view);
+
+		void discard_asset(boost::urls::url_view);
+
+	private:
+		[[nodiscard]]
+		boost::asio::awaitable<std::shared_ptr<web_connection>>
+				establish_connection(boost::urls::url_view);
 	};
 }

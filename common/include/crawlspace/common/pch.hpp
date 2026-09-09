@@ -13,6 +13,7 @@
 #include <concepts>
 #include <format>
 #include <functional>
+#include <future>
 #include <limits>
 #include <memory>
 #include <memory_resource>

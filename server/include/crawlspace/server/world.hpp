@@ -17,23 +17,7 @@ namespace crawlspace::server {
 
 	struct server_state;
 
-	class server_world : public world {
-		enum class stage {
-			loading,
-			ready
-		};
-
-	private:
-		std::shared_ptr<spdlog::logger> logger;
-
-		[[maybe_unused]]
-		server_state& state;
-
-		[[maybe_unused]]
-		stage stage;
-
-		protocol::blake3_hash manifest_hash;
-
+	class server_world : public world<server_world> {
 		std::pmr::vector<std::shared_ptr<server_session>> clients;
 
 	public:
@@ -62,10 +46,10 @@ namespace crawlspace::server {
 	public:
 		void add_pending_client(const std::shared_ptr<server_session>&);
 
-		[[nodiscard]]
-		protocol::blake3_hash hash() const;
+	private:
 	};
+}
 
-	[[nodiscard]]
-	boost::urls::url normalize_world_key(boost::urls::url_view);
+namespace crawlspace {
+	extern template class world<server::server_world>;
 }

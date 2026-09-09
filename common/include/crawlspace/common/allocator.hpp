@@ -114,6 +114,8 @@ namespace crawlspace {
 	template<typename type>
 	using pool_allocator = std::pmr::polymorphic_allocator<type>;
 
+	// TODO(Emily): Not owned by an allocator. All `pmr::vector` usages need to
+	//              be reviewed.
 	using byte_buffer = std::pmr::vector<std::byte>;
 
 	using packet_streambuf = boost::asio::basic_streambuf<pool_allocator<char>>;

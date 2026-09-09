@@ -249,7 +249,9 @@ namespace crawlspace::server {
 			co_return;
 		}
 
-		const auto world_key = normalize_world_key(url.unsafe_value());
+		// TODO(Emily): This seems correct but may need de-dup if we accept
+		//              an implicit index manifest.
+		const auto world_key = normalize_connection_key(url.unsafe_value());
 
 		const auto location = state.world_location->world_location(world_key);
 		if(!location) {
@@ -383,7 +385,7 @@ namespace crawlspace::server {
 		apply_logger_defaults(server_logger, state.logger_config);
 		apply_logger_defaults(session_logger, state.logger_config);
 
-		if(state.config.allow_world_asset_from_local_peer) {
+		if(state.common.config.allow_world_asset_from_local_peer) {
 			SPDLOG_LOGGER_WARN(
 					server_logger,
 					"loading assets from local peers is enabled");

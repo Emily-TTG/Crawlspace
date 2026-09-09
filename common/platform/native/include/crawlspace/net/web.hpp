@@ -4,9 +4,15 @@
 
 #include <boost/asio/awaitable.hpp>
 
+#include <boost/beast/core/flat_buffer.hpp>
 #include <boost/beast/core/tcp_stream.hpp>
 
+#include <boost/beast/http/buffer_body_fwd.hpp>
+#include <boost/beast/http/message_fwd.hpp>
+
 #include <boost/url/url.hpp>
+
+#include <abnf2spirit/mime.hpp>
 
 namespace boost::asio {
 	class thread_pool;
@@ -18,15 +24,28 @@ namespace crawlspace {
 	class native_web_connection :
 			public std::enable_shared_from_this<native_web_connection> {
 
+		using response = const boost::beast::http::response<
+				boost::beast::http::buffer_body>;
+
+		using get_result = boost::outcome_v2::result<
+				std::future<boost::system::error_code>>;
+
+		using chunk_handler = awaitable(
+				std::span<const std::byte>,
+				bool,
+				abnf2spirit::mime::parsed);
+
 	private:
 		std::shared_ptr<spdlog::logger> logger;
+
+		std::string fiber_name;
+		strand_type strand;
 
 		boost::beast::tcp_stream stream;
 		boost::urls::url origin;
 
-		std::string fiber_name;
-
-		strand_type strand;
+		// TODO(Emily): Unbounded.
+		boost::beast::flat_buffer buffer;
 
 		boost::asio::steady_timer connect_block;
 		std::optional<boost::system::error_code> connect_result;
@@ -61,8 +80,9 @@ namespace crawlspace {
 
 		boost::asio::awaitable<boost::system::error_code> await_connect();
 
-		boost::asio::awaitable<boost::system::error_code> get(
-				boost::urls::url_view);
+		boost::asio::awaitable<get_result> get(
+				boost::urls::url_view,
+				fu2::unique_function<chunk_handler>);
 
 		// co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
 		// boost::asio::awaitable<boost::system::error_code> read();

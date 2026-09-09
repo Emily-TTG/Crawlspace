@@ -1,3 +1,6 @@
+#include <crawlspace/common/async.inl>
+#include <crawlspace/common/net.hpp>
+#include <crawlspace/common/state.hpp>
 #include <crawlspace/common/world.hpp>
 
 namespace crawlspace {
@@ -31,9 +34,4 @@ namespace crawlspace {
 	void world_arena::collect() const {
 		heap.collect();
 	}
-
-	world::world(std::pmr::memory_resource* resource) :
-			registry(pool_allocator<entt::entity>{ resource }) {}
-
-	world::~world() = default;
 }

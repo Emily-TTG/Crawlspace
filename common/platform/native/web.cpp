@@ -11,18 +11,20 @@
 #include <boost/asio/use_awaitable.hpp>
 
 #include <boost/beast/http.hpp>
+#include <boost/beast/http/buffer_body.hpp>
+#include <boost/beast/http/message.hpp>
 
 namespace crawlspace {
 	native_web_connection::native_web_connection(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool) :
 			logger(logger),
-			stream(io_pool),
 			fiber_name(profile::unique_fiber_name("web")),
 			strand(make_strand(
 					io_pool,
 					fiber_name.c_str(),
 					profile::group::web)),
+			stream(strand),
 			connect_block(
 					strand,
 					std::chrono::steady_clock::time_point::max()),
@@ -33,6 +35,8 @@ namespace crawlspace {
 	native_web_connection::native_web_connection(
 			web_connection&&) noexcept = default;
 
+	// TODO(Emily): Switch to using a connection future rather than a blocking
+	//              condition.
 	boost::asio::awaitable<boost::system::error_code>
 			native_web_connection::block_until_connect() {
 
@@ -123,9 +127,10 @@ namespace crawlspace {
 				block_until_connect());
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
+	boost::asio::awaitable<native_web_connection::get_result>
 			native_web_connection::get(
-			const boost::urls::url_view path) {
+			const boost::urls::url_view path,
+			fu2::unique_function<chunk_handler> handle_chunk) {
 
 		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
 				"web::get",
@@ -161,7 +166,14 @@ namespace crawlspace {
 				boost::beast::http::field::user_agent,
 				"crawlspace/asset-fetch");
 
+		// TODO(Emily): Designing for HTTP/2 multiplexing, only processing at
+		//              head of line here.
+		request.keep_alive(true);
+
 		boost::system::error_code error{};
+		// The write sizes here should all be relatively short. If we want to
+		// allow larger HTTP requests we should allow the write to be
+		// completion-driven.
 		co_await boost::beast::http::async_write(
 				stream,
 				request,
@@ -169,6 +181,47 @@ namespace crawlspace {
 						boost::asio::use_awaitable,
 						error));
 
-		co_return error;
+		if(error) co_return error;
+
+		std::shared_ptr<response> response{};
+		// TODO(Emily): How does `async_read_some`/`async_read_header` behave?
+		// TODO(Emily): HTTP/1.1 pipelining would be nice here.
+		co_return coroutine::spawn_future(strand, boost::beast::http::async_read(
+				stream,
+				buffer,
+				*response,
+				[&, response](
+						const auto& read_error,
+						std::size_t) -> awaitable {
+
+					if(read_error) co_return;
+
+					// TODO(Emily): Doesn't handle chunked response.
+					const auto body = response->body();
+					const auto data = static_cast<std::byte*>(body.data);
+
+					const auto content_type = response->base().at(
+							boost::beast::http::field::content_type);
+
+					const auto mime = abnf2spirit::mime::parse(
+							content_type);
+
+					if(!mime) {
+						SPDLOG_LOGGER_ERROR(
+								logger,
+								"failed to parse 'Content-Type: {}' for request '{}'",
+								content_type,
+								path);
+
+						co_return;
+					}
+
+					co_await handle_chunk(
+							std::span(data, data + body.size),
+							true,
+							mime.value());
+
+					co_return;
+				}));
 	}
 }

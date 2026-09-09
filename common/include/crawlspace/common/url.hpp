@@ -18,4 +18,11 @@ namespace crawlspace {
 				boost::urls::url_view,
 				boost::urls::url_view) const noexcept;
 	};
+
+	template<typename value>
+	using concurrent_flat_url_map = boost::unordered::pmr::concurrent_flat_map<
+			boost::urls::url,
+			value,
+			url_hash,
+			url_equal>;
 }

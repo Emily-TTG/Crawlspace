@@ -28,7 +28,7 @@ namespace crawlspace::server {
 		common_state common;
 
 		logger_config logger_config;
-		config config;
+		server_config config;
 
 		std::unique_ptr<database> database;
 

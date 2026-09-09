@@ -91,6 +91,9 @@ int main() {
 
 	server::server_state state{
 			.common = {
+					.config = {
+							.allow_world_asset_from_local_peer = true,
+					},
 					.generic_pool = tbb::task_arena(generic_thread_count),
 					.web_connections = web_connection_map(pools::general())
 			},
@@ -100,7 +103,6 @@ int main() {
 			},
 			// TODO(Emily): Config file and environment override loading.
 			.config = {
-					.allow_world_asset_from_local_peer = true,
 					.proxy_base = std::nullopt
 			},
 			.database = {},
