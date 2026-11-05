@@ -24,6 +24,7 @@ namespace crawlspace::protocol {
 	// TODO(Emily): Tag relevant packet types as client/server only.
 	// TODO(Emily): Migrate direct MP11 lists to in-struct type tags w/
 	//              reflection.
+	// TODO(Emily): Add designated initializers to all packet struct init.
 
 	enum class packet_type : std::uint16_t {
 		null,

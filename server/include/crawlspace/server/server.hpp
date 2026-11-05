@@ -20,6 +20,7 @@ namespace crawlspace::server {
 		friend session;
 		friend datagram_listener;
 
+	public:
 		using session::handle;
 		using session::consume_datagram;
 
@@ -52,7 +53,7 @@ namespace crawlspace::server {
 	public:
 		awaitable write_datagram(std::span<const std::byte>) const;
 
-	protected:
+	public:
 		void consume_datagram(
 				std::span<const std::byte>,
 				const boost::asio::ip::udp::endpoint&);

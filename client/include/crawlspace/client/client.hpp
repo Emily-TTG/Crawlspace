@@ -36,6 +36,7 @@ namespace crawlspace::client {
 
 		friend session;
 
+	public:
 		using session::handle;
 
 	private:
@@ -79,7 +80,7 @@ namespace crawlspace::client {
 		awaitable join_world(boost::urls::url_view);
 		awaitable leave_world();
 
-	protected:
+	public:
 		[[gnu::used]]
 		awaitable handle(const protocol::null&);
 

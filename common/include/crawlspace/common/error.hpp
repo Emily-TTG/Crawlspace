@@ -3,7 +3,8 @@
 namespace crawlspace {
 	enum class application_error_code {
 		success = 0,
-		url_origin_mismatch
+		url_origin_mismatch,
+		malformed_content_type
 	};
 
 	[[nodiscard]]

@@ -11,6 +11,17 @@ namespace abnf2spirit::mime {
 	struct parsed;
 }
 
+// TODO(Emily): Dynamic element replication rate client-authoritative 
+//              replication rate or dynamic based on connection conditions.
+//              Dynamic Body hard cap on contact pairs per world.
+
+// TODO(Emily): On world load, the server gives the client a base
+//              proxy URL for requests, and begins its own internal proxied
+//              load of required assets. The fetcher receives a request to
+//              `{proxy-base}/{world-manfiest-hash}/{asset-hash}`, checks the
+//              global world directory for the world manifest hash, then allows
+//              requests to flow through while doing relevant content scanning.
+
 namespace crawlspace {
 	using pool_registry = entt::basic_registry<
 			entt::entity,
@@ -52,8 +63,11 @@ namespace crawlspace {
 		protocol::blake3_hash hash;
 	};
 
-	template<typename child>
+	template<typename>
 	class world {
+	private:
+		using asset_stream_handler = awaitable(world_asset&, std::span<const std::byte>);
+
 	protected:
 		enum class stage {
 			loading,
@@ -72,13 +86,16 @@ namespace crawlspace {
 
 		pool_registry registry;
 
+		std::shared_future<world_asset> world_manifest;
+
+		// TODO(Emily): Fixup future handling this is quite janky.
 		concurrent_flat_url_map<std::shared_future<world_asset>> assets;
 
 	public:
 		world(
 				common_state&,
 				boost::asio::thread_pool&,
-				boost::urls::url_view,
+				boost::urls::url,
 				world_arena&);
 
 		~world();
@@ -90,11 +107,20 @@ namespace crawlspace {
 		world& operator=(world&&) noexcept = delete;
 
 	public:
-		std::shared_future<world_asset> load_buffered_asset(
-				boost::urls::url_view,
-				const abnf2spirit::mime::parsed&);
+		// TODO(Emily): Future management is fixed these should return the
+		//              emplaced future via. a result.
+		void load_buffered_asset(boost::urls::url_view);
 
-		void load_streamed_asset(boost::urls::url_view);
+		// TODO(Emily): URL copying down the chain from here to the web
+		//              connection is a bit overzealous.
+		void load_streamed_asset(
+				boost::urls::url,
+				fu2::unique_function<asset_stream_handler>);
+
+		[[nodiscard]]
+		std::optional<std::shared_future<world_asset>> get_asset(boost::urls::url_view);
+
+		const world_asset& get_world_manifest() const;
 
 		void discard_asset(boost::urls::url_view);
 

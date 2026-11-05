@@ -1,5 +1,10 @@
 ## Safety
 
+**Note:** This document refers largely to CSAM as a stand in for illegal
+material in a UGC context, as that is where the primary legal framework lies.
+Similar policies, though often with less clear legal pathways, can be
+exercised for NCII or apparent "snuff" content.
+
 This policy is to be made available to all users and prospective users of
 Crawlspace.
 
@@ -33,6 +38,59 @@ a report button and human reviewers for the edge cases -- automated strategies
 we employ simply help alleviate load as our scale grows, and reduce the
 likelihood of human error in this very important part of protecting the safety
 of our players and community.
+
+### Practical Stages
+
+- Record signup IP+remote endpoint port in user table
+- Log remote endpoint port on join server
+- Add option for `EMERGENCY_HOLD` state on users to freeze access control
+- Geolocate IPs to emit to an audit log for unhandled data privacy/safety
+regions
+
+- **Early/MVP Stages**
+
+User content can be filtered through a CDN proxy which is accessed through
+Cloudflare. Cloudflare can provide known-hash CSAM detection for any cachable
+images; so as long as the backing proxy disallows images beyond our Cloudflare
+caching tier, or requests which respond with a `private`/`no-store` header it
+can provide part of the puzzle in concert with other Cloudflare features we'd
+already want anyway. Cloudflare reports triggering back to us are just the
+initiator for our own reporting system, but it provides "free" CSAM hash
+scanning -- Cloudflare automated communications are issued via. webhook to the
+backing server with the offending URL+hash; we'll need to key the URL back
+into real data for some short, hot hold period.
+
+For adult content in images/text we can run light local models on the
+CDN/game servers -- [OpenNSFW2](https://github.com/bhky/opennsfw2) and
+[Detoxify](https://github.com/unitaryai/detoxify) respectively. OpenNSFW does
+not handle text-in-image so we would also need OCR->Detoxify.
+
+For simplicity, audio will be restricted to included clips and possibly TTS,
+and video embedding will be entirely omitted.
+
+3D models will be deferred to purely reactive reporting to begin with. There
+isn't really a standard way to analyze 3D models for inappropriate content
+other than to just render it from a bunch of angles with different poses and
+pass it back to image analysis. Implementing such a system can be an interim
+post-launch goal.
+
+User reports go into a weighted queue for staff to review. This will initially
+probably be project members with split roles (game-masters, developers,
+system administrators) that are given access to the queue -- scaling to the
+point that report volume is unmanageable will be handled as it changes. Reports
+will need to be handled both on an individual asset basis, and their containing
+world alongside its author.
+
+- **Mature Project**
+
+Once we have a more robust footing -- both monetarily and in terms of getting a
+grasp on our userbase -- the prime targets would be either
+[Hive Moderation](https://hivemoderation.com/) (if we want to offload all
+content identification/filtering) or [Thorn Safer](https://safer.io/solutions/)
+(if we want to keep adult content identification to local models but offload to
+a more comprehensive CSAM identification service). Hive Moderation would make
+it far easier to integrate audio and video, and it can also pass through to
+Thorn Safer for CSAM handling.
 
 ### Verification Laws
 

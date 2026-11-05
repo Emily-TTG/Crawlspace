@@ -9,8 +9,8 @@ if(NOT EMSCRIPTEN)
 
 	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net)
 	configure_iana(
-			"6e7260a37160b0a1709e8a98b9438046"
-			"ccdb9115643dfb882bdaa745ad3eb9ac"
+			"ae286e88894f2afe16c5b247387fad75"
+			"7683440c979217938050de564753d3f7"
 			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/net/iana.inl.in
 			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl)
 endif()
@@ -162,6 +162,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/config.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/pch.hpp

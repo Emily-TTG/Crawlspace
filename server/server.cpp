@@ -68,6 +68,13 @@ namespace crawlspace::server {
 				std::string(username));
 
 		if(!lookup) {
+			/*
+			 * TODO(Emily): Slow pwhash only happens in the case that the
+			 * lookup succeeds so a bad actor could do response-time probing
+			 * for usernames.
+			 * Add a dummy password hash that occurs in failure pathways to
+			 * equalize timing.
+			 */
 			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
 			profile::counters::authorize_failures.add();
 
@@ -94,6 +101,15 @@ namespace crawlspace::server {
 		if(verify_result == -1) {
 			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
 			profile::counters::authorize_failures.add();
+
+			// TODO(Emily): Log security-critical failures to an audit log.
+			// TODO(Emily): Rate limiting. Bump 'heat' per-packet-type, decay
+			//              per-tick.
+			SPDLOG_LOGGER_WARN(
+					logger,
+					"failed login attempt for user '{}'",
+					uuid);
+
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::invalid_credentials
 			});
@@ -336,13 +352,13 @@ namespace crawlspace::server {
 
 		co_await send<protocol::request_world_join_response>(
 				{
-						world->hash(),
+						.world_manifest_hash = world->get_world_manifest().hash,
 						// TODO(Emily): This hardcoded to not proxy at the
 						//              moment.
-						false,
-						{
+						.do_proxy = false,
+						.proxy_base_url = {
 								static_cast<protocol::freeform_extent>(
-										url_data.size())
+									url_data.size())
 						}
 				},
 				url_data);
@@ -404,6 +420,7 @@ namespace crawlspace::server {
 
 	server::~server() = default;
 
+	// TODO(Emily): Limit connections from a given IP.
 	void server::accept() {
 		acceptor.async_accept(
 				[this](

@@ -81,6 +81,7 @@ namespace crawlspace {
 
 	using awaitable = boost::asio::awaitable<void>;
 
+	// TODO(Emily): Spawn into memory pools.
 	class coroutine {
 	private:
 		template<

@@ -14,6 +14,9 @@
 
 #include <sodium.h>
 
+// TODO(Emily): Need to review all the ReSharper/clang-tidy suppressions some
+//              may be overly noisy.
+
 int main() {
 	using namespace crawlspace;
 
@@ -55,13 +58,20 @@ int main() {
 	// TODO(Emily): In future we can now have more async work during
 	//              resolve+connect.
 
+	// TODO(Emily): Need to review all `co_await` usages to ensure we're not over-eagerly
+	//              awaiting where we could be letting operations async more cleanly before
+	//              rejoining.
+
 	connect_future.wait();
 
 	auto result = connect_future.get();
 	if(!result) {
-		throw std::runtime_error(std::format(
+		SPDLOG_LOGGER_ERROR(
+				logger,
 				"failed to connect: {}",
-				result.assume_error().message()));
+				result.assume_error().message());
+
+		std::exit(EXIT_FAILURE);
 	}
 
 	const auto session = std::make_shared<client::client_session>(

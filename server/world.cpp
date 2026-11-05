@@ -10,6 +10,12 @@ namespace crawlspace {
 	template class world<server::server_world>;
 }
 
+/*
+ * TODO(Emily): Have the server compute a hash of all referred assets and send
+ *              them to the client so it can verify both are at least seeing
+ *              the same data.
+ */
+
 namespace crawlspace::server {
 	std::shared_ptr<server_world> server_world::create(
 			server_state& state,

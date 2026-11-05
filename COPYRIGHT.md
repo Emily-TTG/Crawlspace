@@ -3,11 +3,11 @@
 This policy is to be made available to all users and prospective users of
 Crawlspace.
 
-As a platform handling the storage and flow-through of UGC, we are exposed as
-potentially -- and indeed, inevitably -- being party to the serving copyrighted
-materials being used outside their terms. In order to protect both Crawlspace
-and the operators personally, we will need to adhere to both domestic and
-international copyright legislation.
+As a platform handling the storage, display and flow-through of UGC, we are
+exposed as potentially -- and indeed, inevitably -- being party to the serving
+of copyrighted materials being used outside their terms. In order to protect
+both Crawlspace and the operators personally, we will need to adhere to both
+domestic and international copyright legislation.
 
 We will need to directly consult with an IP lawyer before moving forward with
 "opening the floodgates" to UGC and potentially incurring legal liability. This
@@ -19,9 +19,9 @@ Crawlspace asserts no ownership of user-authored material and worlds to their
 creators. There is no claim to ownership or partial ownership of Crawlspace
 worlds, nor any expectation of exclusive access.
 
-Users do, however, provide operational licence for Crawlspace to fetch, cache,
-decode, transmit, instantiate and display world content for as long as the
-world remains online.
+Users do, however, provide operational licence for Crawlspace to fetch, decode,
+transmit, instantiate and display world content for as long as the world
+remains online.
 
 Users making reference to, uploading or directly embedding content and assets
 assert that they have the relevant usage rights and permissions for the given
@@ -34,6 +34,8 @@ Crawlspace worlds.
 
 Primary world assets and content are provided by 3rd party hosts, with
 Crawlspace acting as a _caching intermediary_ (EU DSA Article 5; DMCA §512(b)).
+Note that Crawlspace counts as caching, as the material is retained whilst a
+world is live -- it's not purely flow-through.
 
 Given we act as a means by which potentially infringing material could be
 "discoverable", we are subject to DMCA §512(d) -- which stipulates that we
@@ -61,7 +63,7 @@ handling takedown requests, and a counter-notice flow.
 The endpoint for both DSA Article 16, DMCA and other applicable notices should
 be normalized into an internal system with systems for appeal and review where
 applicable. General lowest common denominator for takedown period is around
-24-36 hours, we will aim to ensure all takedown noticed are honoured within 24
+24-36 hours, we will aim to ensure all takedown notices are honoured within 24
 hours.
 
 Users must be notified of the stated reasons for takedown (DSA Article 17),

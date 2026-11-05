@@ -2,6 +2,7 @@
 
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/net.hpp>
+#include <crawlspace/common/formatter.inl>
 #include <crawlspace/common/state.hpp>
 #include <crawlspace/common/world.hpp>
 
@@ -11,9 +12,9 @@ namespace crawlspace {
 			common_state& state,
 			boost::asio::thread_pool& io_pool,
 			// ReSharper disable once CppPassValueParameterByConstReference
-			const boost::urls::url_view world_manifest,
+			const boost::urls::url manifest,
 			world_arena& arena) :
-			logger(std::make_shared<spdlog::logger>(world_manifest.buffer())),
+			logger(std::make_shared<spdlog::logger>(manifest.buffer())),
 			io_pool(io_pool),
 			state(state),
 			stage(stage::loading),
@@ -24,10 +25,13 @@ namespace crawlspace {
 				profile::color::world);
 
 		CRAWLSPACE_PROFILE_ZONE_TEXT(
-				world_manifest.buffer().data(),
-				world_manifest.buffer().size());
+				manifest.buffer().data(),
+				manifest.buffer().size());
 
 		SPDLOG_LOGGER_INFO(logger, "initiating world load...");
+
+		load_buffered_asset(manifest);
+		world_manifest = get_asset(manifest).value();
 	}
 
 	template<typename child>
@@ -69,22 +73,111 @@ namespace crawlspace {
 	}
 
 	template<typename child>
-	std::shared_future<world_asset> world<child>::load_buffered_asset(
-			const boost::urls::url_view path,
-			const abnf2spirit::mime::parsed& mime) {
+	void world<child>::load_buffered_asset(
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url_view path) {
 
-		auto x = coroutine::spawn_future(io_pool, [&] -> awaitable {
-			const auto connection = co_await establish_connection(path);
-			co_await connection->await_connect();
+		load_streamed_asset(path, [](
+				world_asset& asset,
+				const std::span<const std::byte> data) -> awaitable {
 
-			co_await connection->get(path, [&](
-					const std::span<const std::byte> data,
-					const bool terminal) {
+			if(!asset.buffer) asset.buffer = byte_buffer{};
 
-			});
-
+			asset.buffer->append_range(data);
 			co_return;
 		});
+	}
+
+	template<typename child>
+	void world<child>::load_streamed_asset(
+			// ReSharper disable once CppPassValueParameterByConstReference
+			const boost::urls::url path,
+			fu2::unique_function<asset_stream_handler> handler) {
+
+		// TODO(Emily): Worth re-using hasher via. `_reset`?
+		// TODO(Emily): Do we need keyed hashes?
+		blake3_hasher hasher{};
+		world_asset asset{};
+
+		const auto get_handler = [&](
+				const std::span<const std::byte> data,
+				const bool,
+				abnf2spirit::mime::parsed) -> awaitable {
+
+			blake3_hasher_update(
+					&hasher,
+					data.data(),
+					data.size());
+
+			// TODO(Emily): Should automatically feed forward to relevant format.
+			// TODO(Emily): Need to propagate EH.
+			co_await handler(asset, data);
+		};
+
+		assets.try_emplace_and_visit(
+				path,
+				[&](auto& pair) {
+					pair.second = coroutine::spawn_future(
+							io_pool,
+							[&] -> boost::asio::awaitable<world_asset> {
+								blake3_hasher_init(&hasher);
+
+								const auto connection =
+										co_await establish_connection(path);
+
+								co_await connection->await_connect();
+
+								auto get_result = co_await connection->get(path, get_handler);
+
+								boost::system::error_code error{};
+								if(!get_result) {
+									error = get_result.assume_error();
+
+								fail:
+									SPDLOG_LOGGER_ERROR(
+											logger,
+											"failed to fetch asset '{}': {}",
+											path,
+											error.to_string());
+
+									// TODO(Emily): Defer to default asset for type.
+									co_return world_asset{
+											.buffer = std::nullopt,
+											.hash = {}
+									};
+								}
+
+								blake3_hasher_finalize(
+										&hasher,
+										reinterpret_cast<uint8_t*>(asset.hash.data()),
+										asset.hash.size());
+
+								// TODO(Emily): Really bad sequencing this future
+								//              should be the top level. The actual
+								//              processing time from connection
+								//              off-the-wire to asset processing.
+								error = get_result.assume_value().get();
+								goto fail;
+
+								co_return asset;
+							});
+				},
+				[](auto&) {});
+	}
+
+	template<typename child>
+	// ReSharper disable once CppPassValueParameterByConstReference
+	std::optional<std::shared_future<world_asset>> world<child>::get_asset(
+			const boost::urls::url_view path) {
+
+		std::optional<std::shared_future<world_asset>> result = std::nullopt;
+		assets.cvisit(path, [&result](const auto pair) { result = pair.second; });
+		return result;
+	}
+
+	template<typename child>
+	const world_asset& world<child>::get_world_manifest() const {
+		return world_manifest.get();
 	}
 
 	template<typename child>

@@ -26,7 +26,9 @@ set(CRAWLSPACE_DEBUG_CONFIGS "Debug")
 include(CheckCSourceCompiles)
 include(CheckIPOSupported)
 
-check_ipo_supported()
+check_ipo_supported(
+		RESULT CRAWLSPACE_IPO_SUPPORTED
+		LANGUAGES CXX)
 
 option(CRAWLSPACE_STRICT_DIAGNOSTICS "Enable strict diagnostics" OFF)
 option(CRAWLSPACE_TIME_TRACE "Enable Clang time tracing" OFF)
@@ -93,6 +95,7 @@ function(crawlspace_default_options TARGET)
 
 	if(${_TARGET_TYPE} STREQUAL "EXECUTABLE")
 		install(TARGETS ${TARGET})
+
 	endif()
 
 	if(NOT CRAWLSPACE_SANITIZING)
@@ -104,9 +107,11 @@ function(crawlspace_default_options TARGET)
 		c_strict_diagnostics(${TARGET})
 	endif()
 
-	set_target_properties(
-			${TARGET} PROPERTIES
-			INTERPROCEDURAL_OPTIMIZATION TRUE)
+	if(${CRAWLSPACE_IPO_SUPPORTED})
+		set_target_properties(
+				${TARGET} PROPERTIES
+				INTERPROCEDURAL_OPTIMIZATION TRUE)
+	endif()
 
 	target_compile_options(
 			${TARGET} PRIVATE
@@ -122,8 +127,6 @@ function(crawlspace_default_options TARGET)
 endfunction()
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/common)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/client)
 
-if(NOT EMSCRIPTEN)
-	add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
-endif()

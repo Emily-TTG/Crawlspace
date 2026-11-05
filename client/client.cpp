@@ -154,6 +154,8 @@ namespace crawlspace::client {
 	awaitable client_session::join_world(const boost::urls::url_view url) {
 		co_await send<protocol::request_world_join>(
 				{ { static_cast<protocol::freeform_extent>(url.size()) } },
+				// TODO(Emily): Review general misuse of `url::data()` vs.
+				//              `url::buffer()`.
 				protocol::freeform_from_string(url.buffer()));
 	}
 

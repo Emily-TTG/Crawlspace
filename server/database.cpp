@@ -16,6 +16,10 @@
 
 #include <boost/uuid/uuid_io.hpp>
 
+// TODO(Emily): Database moves to a Postgres server in lieu of SQLite for
+//              distributed -- keep an eye on
+//              https://github.com/anarthal/nativepg.
+
 namespace crawlspace::server {
 	database::database(
 			boost::asio::thread_pool& context,

@@ -5,6 +5,7 @@
 #include <boost/asio/use_awaitable.hpp>
 
 namespace crawlspace::client {
+	// TODO(Emily): Long-term Ed25519 keypair for official server verification.
 	boost::asio::awaitable<connect_result> connect(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
