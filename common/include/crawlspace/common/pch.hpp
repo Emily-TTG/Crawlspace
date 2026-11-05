@@ -57,6 +57,7 @@
 
 #include <magic_enum/magic_enum.hpp>
 
+#define SPDLOG_FUNCTION static_cast<const char*>(__PRETTY_FUNCTION__)
 #include <spdlog/spdlog.h>
 
 using namespace std::string_view_literals;
