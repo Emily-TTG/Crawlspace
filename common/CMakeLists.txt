@@ -174,7 +174,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/syscall.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/version.hpp.in
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp

@@ -73,20 +73,14 @@ namespace crawlspace {
 		};
 	}
 
-	boost::system::system_error generic_system_error(
-			const int code,
-			const std::string& context) {
-
-		return {
-				code,
-				boost::system::generic_category(),
-				context
-		};
+	int last_generic_error() noexcept {
+		return errno;
 	}
 
-	boost::system::system_error generic_system_error(
-			const std::string& context) {
-
-		return generic_system_error(errno, context);
+	boost::system::error_code generic_system_error(const int code) {
+		return {
+				code,
+				boost::system::generic_category()
+		};
 	}
 }

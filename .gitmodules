@@ -111,6 +111,9 @@
 	url = https://github.com/microsoft/mimalloc
 	shallow = true
 	ignore = dirty
+
 [submodule "common/vendor/blake3"]
 	path = common/vendor/blake3
 	url = https://github.com/BLAKE3-team/BLAKE3
+	shallow = true
+	ignore = dirty

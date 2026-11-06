@@ -1,4 +1,5 @@
 #include <crawlspace/client/client.hpp>
+#include <crawlspace/client/display.hpp>
 
 #include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
@@ -58,9 +59,43 @@ int main() {
 	// TODO(Emily): In future we can now have more async work during
 	//              resolve+connect.
 
-	// TODO(Emily): Need to review all `co_await` usages to ensure we're not over-eagerly
-	//              awaiting where we could be letting operations async more cleanly before
-	//              rejoining.
+	// TODO(Emily): Need to review a lot of `co_await` usages to ensure we're
+	//              not over-eagerly awaiting where we could be letting
+	//              operations async more cleanly before rejoining.
+
+	client::display display(logger, "Crawlspace");
+
+	SDL_DisplayMode* mode = nullptr;
+	auto type = client::map_type::windowed;
+
+	std::string enumerated{};
+
+	for(const auto& target : display.get_targets()) {
+		enumerated += std::format(
+				"'{}'{}:\n",
+				target.name,
+				target.primary ? " (primary)" : "");
+
+		enumerated += std::format(
+				"\t- {}\n",
+				*target.desktop_mode);
+
+		for(const auto& fullscreen : target.fullscreen_modes) {
+			enumerated += std::format(
+					"\t- {}\n",
+					*fullscreen);
+		}
+	}
+
+	SPDLOG_LOGGER_INFO(
+			logger,
+			"{}",
+			enumerated.empty() ? "<no display modes>" : enumerated);
+
+	if(auto mapped = display.map_mode(mode, type); !mapped) {
+		SPDLOG_LOGGER_ERROR(logger, "failed to create display");
+		std::exit(EXIT_FAILURE);
+	}
 
 	connect_future.wait();
 

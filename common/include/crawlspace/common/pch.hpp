@@ -53,8 +53,6 @@
 
 #include <function2/function2.hpp>
 
-#include <glm/vec3.hpp>
-
 #include <magic_enum/magic_enum.hpp>
 
 #define SPDLOG_FUNCTION static_cast<const char*>(__PRETTY_FUNCTION__)

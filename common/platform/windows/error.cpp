@@ -1,5 +1,7 @@
 #include <crawlspace/common/error.hpp>
 
+#include <boost/system/detail/error_code.hpp>
+
 #include <windows.h>
 
 namespace crawlspace {
@@ -7,19 +9,10 @@ namespace crawlspace {
 		return static_cast<int>(GetLastError());
 	}
 
-	boost::system::system_error platform_system_error(
-			const int code,
-			const std::string& context) {
-
-		return boost::system::system_error(
+	boost::system::error_code platform_system_error(const int code) {
+		return {
 				code,
 				boost::system::system_category(),
-				context);
-	}
-
-	boost::system::system_error platform_system_error(
-			const std::string& context) {
-
-		return platform_system_error(last_platform_error(), context);
+		};
 	}
 }
