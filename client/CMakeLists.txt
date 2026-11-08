@@ -21,11 +21,15 @@ target_sources(
 		client PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/client.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/display.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/event.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/event.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/sdl.hpp
 
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp
 		${CMAKE_CURRENT_LIST_DIR}/display.cpp
+		${CMAKE_CURRENT_LIST_DIR}/event.cpp
+		${CMAKE_CURRENT_LIST_DIR}/handler.cpp
 		${CMAKE_CURRENT_LIST_DIR}/main.cpp
 		${CMAKE_CURRENT_LIST_DIR}/sdl.cpp
 

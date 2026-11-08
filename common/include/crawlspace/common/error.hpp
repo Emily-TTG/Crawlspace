@@ -48,7 +48,7 @@ namespace crawlspace {
 			return crawlspace_error_result; \
 		}({ \
 				std::source_location::current().file_name(), \
-				std::source_location::current().line(), \
+				static_cast<int>(std::source_location::current().line()), \
 				std::source_location::current().function_name() \
 		})
 

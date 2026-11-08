@@ -75,8 +75,7 @@ namespace crawlspace::server {
 				std::array<std::byte, protocol::datagram_max_size>;
 
 		while(shard.transport.get().alive()) {
-			std::shared_ptr<datagram_buffer> datagram =
-					std::make_shared<datagram_buffer>();
+			auto datagram = std::make_shared<datagram_buffer>();
 
 			const auto [ received, sender, error ] =
 					co_await shard.transport.get().read(*datagram);

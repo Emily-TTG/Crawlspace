@@ -768,10 +768,6 @@ namespace crawlspace {
 						type>::value,
 				"packet type is not registered as a datagram packet");
 
-		[[maybe_unused]]
-		constexpr auto profile_name = magic_enum::enum_name(
-				protocol::type_from_data<type>);
-
 		constexpr std::size_t size =
 				sizeof(protocol::datagram_header) +
 				sizeof(type) +

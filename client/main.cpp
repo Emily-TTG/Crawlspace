@@ -1,5 +1,6 @@
 #include <crawlspace/client/client.hpp>
 #include <crawlspace/client/display.hpp>
+#include <crawlspace/client/event.inl>
 #include <crawlspace/client/formatter.inl>
 #include <crawlspace/client/sdl.hpp>
 
@@ -14,15 +15,27 @@
 
 #include <sodium.h>
 
+#define SDL_MAIN_USE_CALLBACKS
+#include <SDL3/SDL_main.h>
+
+namespace crawlspace::client {
+	struct app_state {
+		std::shared_ptr<spdlog::logger> logger;
+
+		display display;
+
+		boost::asio::io_context event_dispatch;
+		dispatch dispatch;
+
+		boost::asio::thread_pool io_pool;
+	};
+}
+
 // TODO(Emily): Need to review all the ReSharper/clang-tidy suppressions some
 //              may be overly noisy.
 
-int main() {
+SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	using namespace crawlspace;
-
-	if(sodium_init() == -1) {
-		throw std::runtime_error("failed to initialize libsodium");
-	}
 
 	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
 			std::make_shared<spdlog::sinks::stdout_sink_mt>(),
@@ -36,19 +49,35 @@ int main() {
 	const auto logger = std::make_shared<spdlog::logger>("client");
 	apply_logger_defaults(logger, settings);
 
+	if(!client::create_sdl_environment(logger)) return SDL_APP_FAILURE;
+
+	client::app_state& state = *new client::app_state{
+			.logger = logger,
+			.display = { logger, "Crawlspace" },
+			.event_dispatch = {},
+			.dispatch = client::dispatch(logger),
+			.io_pool = {}
+	};
+
+	*appstate = &state;
+
+	if(sodium_init() == -1) {
+		client::telegraph_error(logger, "failed to initialize libsodium");
+		return SDL_APP_FAILURE;
+	}
+
 	// TODO(Emily): Under Emscripten we should try and keep down the thread
 	//              count or even investigate keeping everything multiplexed
 	//              depending on if profiles say it's viable even on mobile
 	//              devices. Additional threads require workers that can bloat
 	//              load times.
-	boost::asio::thread_pool io_pool{};
 
-	auto connect_future = coroutine::spawn_future(
-			io_pool,
-			client::connect(
-					logger,
-					io_pool,
-					boost::urls::url("//localhost")));
+	// auto connect_future = coroutine::spawn_future(
+	// 		state.io_pool,
+	// 		client::connect(
+	// 				logger,
+	// 				state.io_pool,
+	// 				boost::urls::url("//localhost")));
 
 	// TODO(Emily): In future we can now have more async work during
 	//              resolve+connect.
@@ -57,16 +86,12 @@ int main() {
 	//              not over-eagerly awaiting where we could be letting
 	//              operations async more cleanly before rejoining.
 
-	client::create_sdl_environment(logger);
-
-	client::display display(logger, "Crawlspace");
-
 	SDL_DisplayMode* mode = nullptr;
 	auto type = client::map_type::windowed;
 
 	std::string enumerated = "\n";
 
-	for(const auto& target : display.get_targets()) {
+	for(const auto& target : state.display.get_targets()) {
 		enumerated += std::format(
 				"{}{}:\n",
 				target.name,
@@ -86,46 +111,89 @@ int main() {
 			"{}",
 			enumerated.empty() ? "<no display modes>" : enumerated);
 
-	if(auto mapped = display.map_mode(mode, type); !mapped) {
-		client::fatal_error(
+	if(auto mapped = state.display.map_mode(mode, type); !mapped) {
+		client::telegraph_error(
 				logger,
 				std::format(
 						"failed to create display: {}",
 						mapped.assume_error()));
+
+		return SDL_APP_FAILURE;
 	}
 
-	connect_future.wait();
+	// connect_future.wait();
+	//
+	// auto result = connect_future.get();
+	// if(!result) {
+	// 	client::telegraph_error(
+	// 			logger,
+	// 			std::format(
+	// 					"failed to connect: {}",
+	// 					result.assume_error().message()));
+	//
+	// 	return SDL_APP_FAILURE;
+	// }
 
-	auto result = connect_future.get();
-	if(!result) {
-		client::fatal_error(
-				logger,
-				std::format(
-						"failed to connect: {}",
-						result.assume_error().message()));
-	}
+	// const auto session = std::make_shared<client::client_session>(
+	// 		logger,
+	// 		state.io_pool,
+	// 		std::move(result.assume_value()));
+	//
+	// coroutine::spawn_detached(session->get_strand(), session->listen());
+	//
+	// coroutine::spawn_detached(
+	// 		state.io_pool,
+	// 		[&] -> awaitable {
+	// 			co_await session->authorize("user", "password");
+	// 			// co_await session->authorize_guest();
+	// 			co_await session->await_authorized();
+	// 			co_await session->send_message("Hello, world!");
+	// 			co_await session->join_world(
+	// 					"http://localhost:8000/world.json");
+	// 		});
 
-	const auto session = std::make_shared<client::client_session>(
-			logger,
-			io_pool,
-			std::move(result.assume_value()));
+	return SDL_APP_CONTINUE;
+}
 
-	coroutine::spawn_detached(session->get_strand(), session->listen());
+SDL_AppResult SDL_AppIterate(void* appstate) {
+	using namespace crawlspace;
+
+	[[maybe_unused]] auto& state = *static_cast<client::app_state*>(appstate);
+
+	// Need to kick the `io_context` awake since it's not handling any
+	// "real" event traffic.
+	if(state.event_dispatch.stopped()) state.event_dispatch.restart();
+
+	// TODO(Emily): Completely arbitrary -- should probably the remainder of
+	//              the framerate after graphics dispatch, minus a bit of
+	//              buffer for SDL's own machinery.
+	//              Should we just drain by `while(run_one())`?
+	//              `SDL_HINT_MAIN_CALLBACK_RATE` also gives us a capping
+	//              mechanism.
+	state.event_dispatch.run_for(4ms);
+
+	return state.dispatch.should_close() ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
+}
+
+// ReSharper disable once CppParameterMayBeConstPtrOrRef
+SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
+	using namespace crawlspace;
+
+	auto& state = *static_cast<client::app_state*>(appstate);
 
 	coroutine::spawn_detached(
-			io_pool,
-			[&] -> awaitable {
-				co_await session->authorize("user", "password");
-				// co_await session->authorize_guest();
-				co_await session->await_authorized();
-				co_await session->send_message("Hello, world!");
-				co_await session->join_world(
-						"http://localhost:8000/world.json");
-			});
+			state.event_dispatch,
+			state.dispatch.handle(*event));
 
+	return SDL_APP_CONTINUE;
+}
 
+void SDL_AppQuit(void* appstate, SDL_AppResult) {
+	using namespace crawlspace;
 
-	io_pool.join();
+	auto& state = *static_cast<client::app_state*>(appstate);
 
-	client::destroy_sdl_environment();
+	state.io_pool.join();
+
+	delete &state;
 }

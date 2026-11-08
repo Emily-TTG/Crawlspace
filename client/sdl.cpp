@@ -4,22 +4,30 @@
 #include <SDL3/SDL_messagebox.h>
 
 namespace crawlspace::client {
-	void fatal_error(
+	void telegraph_error(
 			const std::shared_ptr<spdlog::logger>& logger,
-			const std::string& message) {
+			const std::string& message,
+			const std::source_location& source_location) {
 
-		SPDLOG_LOGGER_CRITICAL(logger, message);
+		logger->log({
+				source_location.file_name(),
+				static_cast<int>(source_location.line()),
+				source_location.function_name()
+		}, spdlog::level::critical, message);
 
-		SDL_ShowSimpleMessageBox(
-				SDL_MESSAGEBOX_ERROR,
-				"Fatal Error",
-				message.c_str(),
-				nullptr);
+		std::string copy = message;
+		copy[0] = static_cast<char>(std::toupper(copy[0]));
 
-		std::exit(EXIT_FAILURE);
+		CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+				logger,
+				SDL_ShowSimpleMessageBox(
+						SDL_MESSAGEBOX_ERROR,
+						"Fatal Error",
+						copy.c_str(),
+						nullptr));
 	}
 
-	void create_sdl_environment(
+	bool create_sdl_environment(
 			const std::shared_ptr<spdlog::logger>& logger) {
 
 		CRAWLSPACE_ERROR_LOG_SDL_BOOL(
@@ -69,18 +77,16 @@ namespace crawlspace::client {
 				logger,
 				SDL_InitSubSystem(SDL_INIT_VIDEO))) {
 
-			fatal_error(
+			telegraph_error(
 					logger,
 					std::format(
 							"failed to initialize SDL: {}",
 							SDL_GetError()));
+
+			return false;
 		}
-	}
 
-	void destroy_sdl_environment() {
-		SDL_QuitSubSystem(SDL_INIT_VIDEO);
-
-		SDL_Quit();
+		return true;
 	}
 
 	std::string_view pixel_format_name(const SDL_PixelFormat format) {
