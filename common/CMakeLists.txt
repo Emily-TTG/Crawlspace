@@ -15,32 +15,6 @@ if(NOT EMSCRIPTEN)
 			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl)
 endif()
 
-find_package(Git REQUIRED)
-
-execute_process(
-		COMMAND ${GIT_EXECUTABLE} describe --always --dirty --abbrev=12
-		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-		COMMAND_ECHO STDOUT
-		OUTPUT_VARIABLE CRAWLSPACE_VERSION_COMMIT
-		OUTPUT_STRIP_TRAILING_WHITESPACE
-		ERROR_QUIET
-		RESULT_VARIABLE _GIT_RESULT)
-
-if(NOT _GIT_RESULT EQUAL 0)
-	message(
-			FATAL_ERROR
-			"git hash retrieval failed: ${_GIT_RESULT}")
-endif()
-
-set_property(
-		DIRECTORY APPEND
-		PROPERTY CMAKE_CONFIGURE_DEPENDS
-		${CMAKE_SOURCE_DIR}/.git/HEAD)
-
-configure_file(
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/version.hpp.in
-		${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common/version.hpp @ONLY)
-
 add_library(common STATIC)
 
 target_compile_features(common PUBLIC cxx_std_23)
@@ -86,6 +60,27 @@ target_link_libraries(
 if(CRAWLSPACE_PROFILING)
 	target_link_libraries(common PUBLIC Tracy::TracyClient)
 endif()
+
+find_package(Git REQUIRED)
+
+execute_process(
+		COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+		COMMAND_ECHO STDOUT
+		OUTPUT_VARIABLE CRAWLSPACE_VERSION_COMMIT
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET
+		RESULT_VARIABLE _GIT_RESULT)
+
+if(NOT _GIT_RESULT EQUAL 0)
+	message(
+			FATAL_ERROR
+			"git hash retrieval failed: ${_GIT_RESULT}")
+endif()
+
+target_compile_definitions(
+		common PUBLIC
+		CRAWLSPACE_VERSION_COMMIT=\"${CRAWLSPACE_VERSION_COMMIT}\")
 
 check_c_source_compiles(
 		[[
@@ -175,7 +170,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/version.hpp.in
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.inl
 

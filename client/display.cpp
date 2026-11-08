@@ -127,28 +127,28 @@ namespace crawlspace::client {
 					application_error_code::external_library_error);
 		}
 
-		bool failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		bool failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN,
 						type == map_type::fullscreen));
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN,
 						true)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN,
 						type != map_type::windowed)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
@@ -159,56 +159,56 @@ namespace crawlspace::client {
 		//              HiDPI buffers.
 		// SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_MAXIMIZED_BOOLEAN,
 						type == map_type::fullscreen)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN,
 						false)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_METAL_BOOLEAN,
 						false)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN,
 						false)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN,
 						type == map_type::windowed)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetStringProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_TITLE_STRING,
 						title.c_str())) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetNumberProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER,
 						mode ? mode->w : base_width)) || failed;
 
-		failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetNumberProperty(
 						properties,
@@ -216,14 +216,14 @@ namespace crawlspace::client {
 						mode ? mode->h : base_height)) || failed;
 
 		if(type == map_type::windowed) {
-			failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+			failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 					logger,
 					SDL_SetNumberProperty(
 							properties,
 							SDL_PROP_WINDOW_CREATE_X_NUMBER,
 							SDL_WINDOWPOS_CENTERED)) || failed;
 
-			failed = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+			failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 					logger,
 					SDL_SetNumberProperty(
 							properties,

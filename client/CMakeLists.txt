@@ -21,6 +21,7 @@ target_sources(
 		client PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/client.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/display.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/sdl.hpp
 
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp

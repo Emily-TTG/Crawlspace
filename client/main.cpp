@@ -1,5 +1,7 @@
 #include <crawlspace/client/client.hpp>
 #include <crawlspace/client/display.hpp>
+#include <crawlspace/client/formatter.inl>
+#include <crawlspace/client/sdl.hpp>
 
 #include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
@@ -63,29 +65,29 @@ int main() {
 	//              not over-eagerly awaiting where we could be letting
 	//              operations async more cleanly before rejoining.
 
+	client::create_sdl_environment(logger);
+
 	client::display display(logger, "Crawlspace");
 
 	SDL_DisplayMode* mode = nullptr;
 	auto type = client::map_type::windowed;
 
-	std::string enumerated{};
+	std::string enumerated = "\n";
 
 	for(const auto& target : display.get_targets()) {
 		enumerated += std::format(
-				"'{}'{}:\n",
+				"{}{}:\n",
 				target.name,
 				target.primary ? " (primary)" : "");
 
-		enumerated += std::format(
-				"\t- {}\n",
-				*target.desktop_mode);
+		enumerated += std::format("\t- {}\n", *target.desktop_mode);
 
 		for(const auto& fullscreen : target.fullscreen_modes) {
-			enumerated += std::format(
-					"\t- {}\n",
-					*fullscreen);
+			enumerated += std::format("\t- {}\n", *fullscreen);
 		}
 	}
+
+	enumerated.resize(enumerated.size() - 1);
 
 	SPDLOG_LOGGER_INFO(
 			logger,
@@ -93,20 +95,22 @@ int main() {
 			enumerated.empty() ? "<no display modes>" : enumerated);
 
 	if(auto mapped = display.map_mode(mode, type); !mapped) {
-		SPDLOG_LOGGER_ERROR(logger, "failed to create display");
-		std::exit(EXIT_FAILURE);
+		client::fatal_error(
+				logger,
+				std::format(
+						"failed to create display: {}",
+						mapped.assume_error()));
 	}
 
 	connect_future.wait();
 
 	auto result = connect_future.get();
 	if(!result) {
-		SPDLOG_LOGGER_ERROR(
+		client::fatal_error(
 				logger,
-				"failed to connect: {}",
-				result.assume_error().message());
-
-		std::exit(EXIT_FAILURE);
+				std::format(
+						"failed to connect: {}",
+						result.assume_error().message()));
 	}
 
 	const auto session = std::make_shared<client::client_session>(
@@ -127,5 +131,9 @@ int main() {
 						"http://localhost:8000/world.json");
 			});
 
+
+
 	io_pool.join();
+
+	client::destroy_sdl_environment();
 }

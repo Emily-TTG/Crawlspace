@@ -56,26 +56,3 @@ namespace crawlspace::client {
 				map_type);
 	};
 }
-
-template<>
-struct std::formatter<SDL_DisplayMode> {
-	template<class context>
-	// ReSharper disable once CppMemberFunctionMayBeStatic
-	constexpr context::iterator parse(context& ctx) {
-		return ctx.begin();
-	}
-
-	template<class context>
-	// ReSharper disable once CppMemberFunctionMayBeStatic
-	context::iterator format(
-			const SDL_DisplayMode& mode,
-			context& ctx) const {
-
-		std::ostringstream out{};
-		out << mode.w << 'x' << mode.h;
-		out << '@' << mode.refresh_rate << ' ';
-		out << magic_enum::enum_name(mode.format) << "bpp ";
-
-		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
-	}
-};
