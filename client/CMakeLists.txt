@@ -6,7 +6,10 @@ crawlspace_default_options(client)
 
 target_link_libraries(client PRIVATE common server)
 # TODO(Emily): Objective-C language enable breaks modern CMake on macOS?
-target_link_libraries(client PRIVATE OgreMain SDL3::SDL3-static)
+target_link_libraries(
+		client PRIVATE
+		OgreMain
+		SDL3::SDL3-static)
 
 set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
 set(CRAWLSPACE_CLIENT_WEB ${CMAKE_CURRENT_LIST_DIR}/platform/web)
@@ -24,6 +27,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/event.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/event.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/formatter.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/ogre.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/sdl.hpp
 
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp
@@ -31,6 +35,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/event.cpp
 		${CMAKE_CURRENT_LIST_DIR}/handler.cpp
 		${CMAKE_CURRENT_LIST_DIR}/main.cpp
+		${CMAKE_CURRENT_LIST_DIR}/ogre.cpp
 		${CMAKE_CURRENT_LIST_DIR}/sdl.cpp
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_CLIENT_NATIVE}/connect.cpp>

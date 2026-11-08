@@ -2,6 +2,7 @@
 #include <crawlspace/client/display.hpp>
 #include <crawlspace/client/event.inl>
 #include <crawlspace/client/formatter.inl>
+#include <crawlspace/client/ogre.hpp>
 #include <crawlspace/client/sdl.hpp>
 
 #include <crawlspace/common/async.inl>
@@ -18,11 +19,18 @@
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
 
+#include <OgreRoot.h>
+#include <OgreLogManager.h>
+
 namespace crawlspace::client {
 	struct app_state {
 		std::shared_ptr<spdlog::logger> logger;
 
 		display display;
+
+		log_listener log_listener;
+		Ogre::LogManager log_manager;
+		std::shared_ptr<Ogre::Root> ogre;
 
 		boost::asio::io_context event_dispatch;
 		dispatch dispatch;
@@ -53,11 +61,23 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	client::app_state& state = *new client::app_state{
 			.logger = logger,
+
 			.display = { logger, "Crawlspace" },
+
+			.log_listener = client::log_listener(logger),
+			.log_manager = {},
+			.ogre = {},
+
 			.event_dispatch = {},
 			.dispatch = client::dispatch(logger),
+
 			.io_pool = {}
 	};
+
+	state.log_manager.createLog("ogre", true, false, true)->addListener(
+			&state.log_listener);
+
+	state.ogre = std::make_shared<Ogre::Root>("", "", "");
 
 	*appstate = &state;
 
@@ -119,6 +139,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 						mapped.assume_error()));
 
 		return SDL_APP_FAILURE;
+	}
+
+	for(const auto& renderer : state.ogre->getAvailableRenderers()) {
+		SPDLOG_LOGGER_INFO(logger, "- {}", renderer->getName());
 	}
 
 	// connect_future.wait();

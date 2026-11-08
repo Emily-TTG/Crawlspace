@@ -8,4 +8,12 @@ namespace crawlspace::client {
 		close_requested = true;
 		co_return;
 	}
+
+	template<>
+	awaitable dispatch::event<SDL_EVENT_QUIT>(
+			const SDL_QuitEvent&) {
+
+		close_requested = true;
+		co_return;
+	}
 }
