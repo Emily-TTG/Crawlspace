@@ -1,7 +1,6 @@
 #include <crawlspace/server/datagram.hpp>
 #include <crawlspace/server/server.hpp>
 
-#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
 
 #include <boost/asio/bind_allocator.hpp>
@@ -29,10 +28,6 @@ namespace crawlspace::server {
 		read_strands.reserve(socket_count);
 		write_strands.reserve(socket_count);
 
-		read_strand_names.reserve(socket_count);
-		write_strand_names.reserve(socket_count);
-		frame_names.reserve(socket_count);
-
 		for(std::size_t index = 0; index < socket_count; ++index) {
 			auto socket = std::make_unique<net::native_unreliable_transport>(
 					logger,
@@ -48,23 +43,11 @@ namespace crawlspace::server {
 
 			sockets.push_back(std::move(socket));
 
-			read_strand_names.push_back(
-					std::format("datagram read {}", index));
+			read_strands.push_back(std::make_unique<strand_type>(
+					io_pool.get_executor()));
 
-			write_strand_names.push_back(
-					std::format("datagram write {}", index));
-
-			frame_names.push_back(std::format("datagram shard {}", index));
-
-			read_strands.push_back(std::make_unique<strand_type>(make_strand(
-					io_pool,
-					read_strand_names.back().c_str(),
-					profile::group::datagram)));
-
-			write_strands.push_back(std::make_unique<strand_type>(make_strand(
-					io_pool,
-					write_strand_names.back().c_str(),
-					profile::group::datagram)));
+			write_strands.push_back(std::make_unique<strand_type>(
+					io_pool.get_executor()));
 		}
 
 		shards.reserve(count);
@@ -76,7 +59,6 @@ namespace crawlspace::server {
 					.transport = std::ref(*sockets[owner]),
 					.read_strand = std::ref(*read_strands[owner]),
 					.write_strand = std::ref(*write_strands[owner]),
-					.frame = frame_names[owner].c_str()
 			});
 		}
 	}
@@ -88,59 +70,27 @@ namespace crawlspace::server {
 	}
 
 	awaitable datagram_listener::listen(const shard& shard) {
-		profile::name_current_thread("asio io", profile::group::io);
-
 		// TODO(Emily): Per-shard freelist for this.
 		using datagram_buffer =
 				std::array<std::byte, protocol::datagram_max_size>;
 
 		while(shard.transport.get().alive()) {
-			std::shared_ptr<datagram_buffer> datagram;
-
-			{
-				CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-						buffer_zone,
-						"net::datagram buffer",
-						profile::color::allocator,
-						profile::parameter::datagram_zones());
-
-				datagram = std::allocate_shared<datagram_buffer>(
-						pool_allocator<datagram_buffer>{ pools::packet() });
-			}
+			std::shared_ptr<datagram_buffer> datagram =
+					std::make_shared<datagram_buffer>();
 
 			const auto [ received, sender, error ] =
 					co_await shard.transport.get().read(*datagram);
 
 			if(error == boost::asio::error::operation_aborted) co_return;
 
-			CRAWLSPACE_PROFILE_FRAME_BEGIN(shard.frame);
-
-			CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-					zone,
-					"net::datagram recv",
-					profile::color::net,
-					profile::parameter::datagram_zones());
-
-			CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, received);
-
 			if(error) {
 				SPDLOG_LOGGER_ERROR(logger, error.message());
-				CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
-
 				continue;
 			}
-
-			profile::counters::datagrams_read.add();
-			profile::counters::datagram_bytes_read.add(
-					static_cast<std::int64_t>(received));
 
 			if(received <
 					sizeof(protocol::datagram_header) +
 					sizeof(protocol::datagram_footer)) {
-
-				CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-				profile::counters::datagram_malformed.add();
-				CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
 
 				continue;
 			}
@@ -152,12 +102,6 @@ namespace crawlspace::server {
 
 				const boost::uuids::uuid uuid =
 						protocol::from_network_uuid(header->uuid);
-
-				CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-					lookup_zone,
-					"net::datagram session lookup",
-					profile::color::net,
-					profile::parameter::datagram_zones());
 
 				// TODO(Emily): This visitation scales very poorly.
 				state.sessions.visit(
@@ -181,8 +125,6 @@ namespace crawlspace::server {
 											}));
 						});
 			}
-
-			CRAWLSPACE_PROFILE_FRAME_END(shard.frame);
 		}
 	}
 
@@ -190,21 +132,9 @@ namespace crawlspace::server {
 			const boost::asio::ip::udp::endpoint& endpoint,
 			const std::span<const std::byte> buffer) const {
 
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"net::datagram send",
-				profile::color::net,
-				profile::parameter::datagram_zones());
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, buffer.size());
-
-		profile::counters::datagrams_sent.add();
-		profile::counters::datagram_bytes_sent.add(
-				static_cast<std::int64_t>(buffer.size()));
-
-		const std::size_t hash = endpoint.address().is_v4()
-				? endpoint.address().to_v4().to_uint()
-				: 0U;
+		const std::size_t hash = endpoint.address().is_v4() ?
+				endpoint.address().to_v4().to_uint() :
+				0U;
 
 		auto& shard = shards[(hash ^ endpoint.port()) % shards.size()];
 

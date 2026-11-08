@@ -28,7 +28,7 @@ namespace crawlspace::net {
 
 	boost::asio::awaitable<boost::system::error_code>
 			native_reliable_transport::read(
-			packet_streambuf& buffer,
+			boost::asio::basic_streambuf<>& buffer,
 			const decltype(boost::asio::transfer_exactly(0)) size) {
 
 		boost::system::error_code error{};
@@ -202,10 +202,6 @@ namespace crawlspace::net {
 			const boost::asio::ip::address& address,
 			const bool allow_local_peer) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"net::filter endpoint",
-				profile::color::net);
-
 		if(allow_local_peer && is_local_peer(address)) return false;
 
 		if(address.is_loopback() ||
@@ -264,12 +260,6 @@ namespace crawlspace::net {
 			const boost::asio::ip::port_type default_port,
 			const std::shared_ptr<spdlog::logger>& logger,
 			const resolve_flags::type flags) {
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"net::resolve",
-				profile::color::net);
-
-		CRAWLSPACE_PROFILE_ZONE_TEXT(url.buffer().data(), url.buffer().size());
 
 		boost::system::error_code error{};
 

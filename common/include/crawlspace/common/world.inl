@@ -12,21 +12,11 @@ namespace crawlspace {
 			common_state& state,
 			boost::asio::thread_pool& io_pool,
 			// ReSharper disable once CppPassValueParameterByConstReference
-			const boost::urls::url manifest,
-			world_arena& arena) :
+			const boost::urls::url manifest) :
 			logger(std::make_shared<spdlog::logger>(manifest.buffer())),
 			io_pool(io_pool),
 			state(state),
-			stage(stage::loading),
-			registry(pool_allocator<entt::entity>{ arena.ecs_resource() }) {
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"world::load",
-				profile::color::world);
-
-		CRAWLSPACE_PROFILE_ZONE_TEXT(
-				manifest.buffer().data(),
-				manifest.buffer().size());
+			stage(stage::loading) {
 
 		SPDLOG_LOGGER_INFO(logger, "initiating world load...");
 
@@ -81,7 +71,7 @@ namespace crawlspace {
 				world_asset& asset,
 				const std::span<const std::byte> data) -> awaitable {
 
-			if(!asset.buffer) asset.buffer = byte_buffer{};
+			if(!asset.buffer) asset.buffer = std::vector<std::byte>{};
 
 			asset.buffer->append_range(data);
 			co_return;

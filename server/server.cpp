@@ -51,18 +51,12 @@ namespace crawlspace::server {
 			const protocol::authorize& authorize,
 			const std::span<const std::byte> password) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::authorize",
-				profile::color::session);
-
 		auto self = this->shared_from_this();
 
 		const std::string_view raw(authorize.username);
 		const std::string_view username(
 				raw.begin(),
 				std::ranges::find(raw, '\0'));
-
-		CRAWLSPACE_PROFILE_ZONE_TEXT(username.data(), username.size());
 
 		const auto lookup = co_await state.database->lookup_user_by_name(
 				std::string(username));
@@ -75,9 +69,6 @@ namespace crawlspace::server {
 			 * Add a dummy password hash that occurs in failure pathways to
 			 * equalize timing.
 			 */
-			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
-			profile::counters::authorize_failures.add();
-
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::invalid_credentials
 			});
@@ -88,10 +79,6 @@ namespace crawlspace::server {
 		const auto verify_result = co_await coroutine::dispatch_arena<int>(
 				state.common.generic_pool,
 				[&] {
-					CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-							"crypto::pwhash verify",
-							profile::color::crypto);
-
 					return crypto_pwhash_str_verify(
 							lookup.assume_value().password_hash.c_str(),
 							reinterpret_cast<const char*>(password.data()),
@@ -99,9 +86,6 @@ namespace crawlspace::server {
 				});
 
 		if(verify_result == -1) {
-			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
-			profile::counters::authorize_failures.add();
-
 			// TODO(Emily): Log security-critical failures to an audit log.
 			// TODO(Emily): Rate limiting. Bump 'heat' per-packet-type, decay
 			//              per-tick.
@@ -121,9 +105,6 @@ namespace crawlspace::server {
 		uuid = lookup.assume_value().user_id;
 
 		if(!state.sessions.try_emplace(uuid, self)) {
-			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
-			profile::counters::authorize_failures.add();
-
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::already_logged_in
 			});
@@ -157,18 +138,11 @@ namespace crawlspace::server {
 	//              source limits for guest connections, maybe some
 	//              proof-of-work?
 	awaitable server_session::handle(const protocol::authorize_guest&) {
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::authorize guest",
-				profile::color::session);
-
 		auto self = this->shared_from_this();
 
 		uuid = state.uuid_generator();
 
 		if(!state.sessions.try_emplace(uuid, self)) {
-			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
-			profile::counters::authorize_failures.add();
-
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::already_logged_in
 			});
@@ -176,8 +150,6 @@ namespace crawlspace::server {
 			co_await close();
 			co_return;
 		}
-
-		profile::counters::guest_sessions.add();
 
 		SPDLOG_LOGGER_INFO(
 				logger,
@@ -212,12 +184,7 @@ namespace crawlspace::server {
 			const protocol::request_world_join&,
 			const std::span<const std::byte> url_data) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"world::request join",
-				profile::color::world);
-
 		const auto url_string = protocol::string_from_freeform(url_data);
-		CRAWLSPACE_PROFILE_ZONE_TEXT(url_string.data(), url_string.size());
 
 		const boost::system::result<boost::urls::url> url =
 				boost::urls::parse_uri(url_string);
@@ -322,24 +289,15 @@ namespace crawlspace::server {
 		}
 
 		{
-			CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-					"world::instance lookup",
-					profile::color::world);
-
 			state.worlds.try_emplace_and_visit(
 					world_key,
 					[&](auto& pair) {
-						CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-								"world::instance create",
-								profile::color::world);
-
-						pair.second = server_world::create(
+						pair.second = std::make_shared<server_world>(
 								state,
 								reliable.get_executor(),
 								url.unsafe_value());
 
 						world = pair.second;
-						profile::counters::worlds.add();
 					},
 					[&](auto& pair) {
 						world = pair.second;
@@ -391,11 +349,6 @@ namespace crawlspace::server {
 					datagram_concurrency),
 			// TODO(Emily): Redirect `SIGINT` to cancel current command.
 			signal_set(io_pool, SIGINT, SIGTERM)
-			// TODO(Emily): Some sort of `CRAWLSPACE_IF_PROFILING()`
-			//              conditional macro for this.
-#ifdef CRAWLSPACE_PROFILING
-			, heap_timer(io_pool)
-#endif
 			{
 
 		apply_logger_defaults(server_logger, state.logger_config);
@@ -429,12 +382,7 @@ namespace crawlspace::server {
 
 					if(error == boost::asio::error::operation_aborted) return;
 
-					CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-							"server::accept",
-							profile::color::session);
-
 					if(error) {
-						CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
 						SPDLOG_LOGGER_ERROR(
 								server_logger,
 								"failed connection: {}",
@@ -465,28 +413,9 @@ namespace crawlspace::server {
 	void server::listen() {
 		listener.run();
 		accept();
-#ifdef CRAWLSPACE_PROFILING
-		sample_heap();
-#endif
 	}
-
-#ifdef CRAWLSPACE_PROFILING
-	void server::sample_heap() {
-		heap_timer.expires_after(std::chrono::seconds(1));
-		heap_timer.async_wait([this](const boost::system::error_code& error) {
-			if(error) return;
-
-			profile::report_heap();
-			sample_heap();
-		});
-	}
-#endif
 
 	void server::shutdown() {
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"server::shutdown",
-				profile::color::session);
-
 		SPDLOG_LOGGER_INFO(server_logger, "shutting down...");
 
 		if(boost::system::error_code error{}; acceptor.close(error)) {
@@ -510,10 +439,6 @@ namespace crawlspace::server {
 		}
 
 		SPDLOG_LOGGER_INFO(server_logger, "done");
-
-#ifdef CRAWLSPACE_PROFILING
-		heap_timer.cancel();
-#endif
 
 		signal_set.cancel();
 	}

@@ -14,13 +14,13 @@ namespace crawlspace::server {
 	class database;
 	class server_session;
 
-	using world_map = boost::unordered::pmr::concurrent_flat_map<
+	using world_map = boost::unordered::concurrent_flat_map<
 			boost::urls::url,
 			std::shared_ptr<server_world>,
 			url_hash,
 			url_equal>;
 
-	using session_map = boost::unordered::pmr::concurrent_flat_map<
+	using session_map = boost::unordered::concurrent_flat_map<
 			boost::uuids::uuid,
 			std::shared_ptr<server_session>>;
 

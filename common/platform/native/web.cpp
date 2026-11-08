@@ -19,11 +19,7 @@ namespace crawlspace {
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool) :
 			logger(logger),
-			fiber_name(profile::unique_fiber_name("web")),
-			strand(make_strand(
-					io_pool,
-					fiber_name.c_str(),
-					profile::group::web)),
+			strand(io_pool.get_executor()),
 			stream(strand),
 			connect_block(
 					strand,
@@ -58,13 +54,6 @@ namespace crawlspace {
 			native_web_connection::connect(
 			const boost::urls::url_view url,
 			const bool allow_local_peer) {
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"web::connect",
-				profile::color::web);
-
-		CRAWLSPACE_PROFILE_ZONE_TEXT(url.buffer().data(), url.buffer().size());
-		profile::counters::web_connections.add();
 
 		if(url.scheme_id() != boost::urls::scheme::http &&
 				url.scheme_id() != boost::urls::scheme::https) {
@@ -131,14 +120,6 @@ namespace crawlspace {
 			native_web_connection::get(
 			const boost::urls::url path,
 			fu2::unique_function<chunk_handler> handle_chunk) {
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"web::get",
-				profile::color::web);
-
-		CRAWLSPACE_PROFILE_ZONE_TEXT(
-				path.buffer().data(),
-				path.buffer().size());
 
 		if(path.has_scheme() || path.has_authority()) {
 			if(!path.has_scheme() ||

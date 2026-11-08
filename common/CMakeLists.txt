@@ -57,10 +57,6 @@ target_link_libraries(
 		simdjson::simdjson
 		spdlog::spdlog)
 
-if(CRAWLSPACE_PROFILING)
-	target_link_libraries(common PUBLIC Tracy::TracyClient)
-endif()
-
 find_package(Git REQUIRED)
 
 execute_process(
@@ -115,19 +111,6 @@ else()
 	endif()
 endif()
 
-if(CRAWLSPACE_PROFILING)
-	target_compile_definitions(
-			common PUBLIC
-			CRAWLSPACE_PROFILING
-			CRAWLSPACE_PROFILE_ALLOCATION_CALLSTACK_DEPTH=${CRAWLSPACE_PROFILE_ALLOCATION_CALLSTACK_DEPTH})
-
-	if(CRAWLSPACE_PROFILE_ALLOCATIONS)
-		target_compile_definitions(
-				common PUBLIC
-				CRAWLSPACE_PROFILE_ALLOCATIONS)
-	endif()
-endif()
-
 set(CRAWLSPACE_COMMON_EXCLUSIVE_PORT ${CMAKE_CURRENT_LIST_DIR}/platform/exclusive_port)
 set(CRAWLSPACE_COMMON_REUSE_PORT ${CMAKE_CURRENT_LIST_DIR}/platform/reuse_port)
 
@@ -151,7 +134,6 @@ target_compile_definitions(
 
 target_sources(
 		common PUBLIC
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/allocator.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
@@ -161,13 +143,10 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/pch.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/profile.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/protocol.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/secure.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/session.inl
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/sinks.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
@@ -178,12 +157,10 @@ target_sources(
 
 target_sources(
 		common PRIVATE
-		${CMAKE_CURRENT_LIST_DIR}/allocator.cpp
 		${CMAKE_CURRENT_LIST_DIR}/async.cpp
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
 		${CMAKE_CURRENT_LIST_DIR}/net.cpp
-		${CMAKE_CURRENT_LIST_DIR}/profile.cpp
 		${CMAKE_CURRENT_LIST_DIR}/protocol.cpp
 		${CMAKE_CURRENT_LIST_DIR}/url.cpp
 		${CMAKE_CURRENT_LIST_DIR}/world.cpp

@@ -38,7 +38,6 @@ namespace crawlspace {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
-		std::string fiber_name;
 		strand_type strand;
 
 		boost::beast::tcp_stream stream;

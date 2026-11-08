@@ -18,17 +18,11 @@ namespace crawlspace::server {
 			std::reference_wrapper<net::native_unreliable_transport> transport;
 			std::reference_wrapper<strand_type> read_strand;
 			std::reference_wrapper<strand_type> write_strand;
-
-			const char* frame;
 		};
 
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 		server_state& state;
-
-		std::vector<std::string> read_strand_names;
-		std::vector<std::string> write_strand_names;
-		std::vector<std::string> frame_names;
 
 		std::vector<std::unique_ptr<net::native_unreliable_transport>> sockets;
 		// TODO(Emily): Give all read strands their own endpoint->session cache

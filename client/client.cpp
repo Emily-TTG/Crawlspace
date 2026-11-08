@@ -67,10 +67,6 @@ namespace crawlspace::client {
 			}
 
 			if(received > 0) {
-				profile::counters::datagrams_read.add();
-				profile::counters::datagram_bytes_read.add(
-						static_cast<std::int64_t>(received));
-
 				consume_datagram(std::span(
 						unreliable_receive_buffer.data(),
 						received));
@@ -80,10 +76,6 @@ namespace crawlspace::client {
 
 	awaitable client_session::write_datagram(
 			const std::span<const std::byte> buffer) {
-
-		profile::counters::datagrams_sent.add();
-		profile::counters::datagram_bytes_sent.add(
-				static_cast<std::int64_t>(buffer.size()));
 
 		if(const auto error = co_await unreliable.write(
 				boost::asio::const_buffer(buffer.data(), buffer.size()))) {

@@ -3,10 +3,6 @@
 #include <crawlspace/server/server.hpp>
 #include <crawlspace/server/sinks.inl>
 
-#include <crawlspace/common/allocator.hpp>
-#include <crawlspace/common/profile.hpp>
-#include <crawlspace/common/sinks.inl>
-
 #include <abnf2spirit/mime.hpp>
 
 #include <boost/asio/thread_pool.hpp>
@@ -18,20 +14,6 @@
 #include <tbb/task_scheduler_observer.h>
 
 namespace crawlspace::server {
-	// ReSharper disable once CppUseInternalLinkage
-	class arena_observer final : public tbb::task_scheduler_observer {
-	public:
-		explicit arena_observer(tbb::task_arena& arena) :
-				task_scheduler_observer(arena) {
-
-			observe(true);
-		}
-
-		void on_scheduler_entry(bool) override {
-			profile::name_current_thread("tbb generic", profile::group::generic);
-		}
-	};
-
 	// ReSharper disable once CppUseInternalLinkage
 	class null_world_location_provider : public world_location_provider {
 	public:
@@ -59,8 +41,6 @@ namespace crawlspace::server {
 int main() {
 	using namespace crawlspace;
 
-	const allocator_scope allocator_scope{};
-
 	ic_init(false);
 	ic_set_history(nullptr, -1);
 
@@ -68,11 +48,8 @@ int main() {
 		throw std::runtime_error("failed to initialize libsodium");
 	}
 
-	profile::describe_program("crawlspace-server");
-
-	std::array<std::shared_ptr<spdlog::sinks::sink>, 2> sinks{
+	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
 			std::make_shared<server::isocline_sink_mt>(),
-			std::make_shared<profile_sink_mt>()
 	};
 
 	const auto hardware_concurrency = static_cast<int>(
@@ -95,7 +72,7 @@ int main() {
 							.allow_world_asset_from_local_peer = true,
 					},
 					.generic_pool = tbb::task_arena(generic_thread_count),
-					.web_connections = web_connection_map(pools::general())
+					.web_connections = {}
 			},
 			.logger_config = {
 					.sinks = sinks,
@@ -106,21 +83,12 @@ int main() {
 					.proxy_base = std::nullopt
 			},
 			.database = {},
-			.worlds = server::world_map(pools::general()),
-			.sessions = server::session_map(pools::general()),
+			.worlds = {},
+			.sessions = {},
 			.uuid_generator = {},
-			.world_location = std::make_unique<server::null_world_location_provider>()
+			.world_location = std::make_unique<
+					server::null_world_location_provider>()
 	};
-
-	server::arena_observer arena_observer(state.common.generic_pool);
-
-	profile::describe(std::format("io threads: {}", io_threads));
-	profile::describe(std::format(
-			"generic threads: {}",
-			generic_thread_count));
-
-	profile::describe(std::format("datagram concurrency: {}", io_threads));
-	profile::describe(std::format("listen port: {}", protocol::port));
 
 	state.database = std::make_unique<server::database>(
 			io_pool,

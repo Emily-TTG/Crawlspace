@@ -1,6 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/secure.hpp>
 #include <crawlspace/common/url.hpp>
@@ -23,50 +22,22 @@ namespace abnf2spirit::mime {
 //              requests to flow through while doing relevant content scanning.
 
 namespace crawlspace {
-	using pool_registry = entt::basic_registry<
-			entt::entity,
-			pool_allocator<entt::entity>>;
-
 	struct common_state;
 
-	class world_arena {
-	private:
-		mimalloc_memory_resource heap;
-
-#ifdef CRAWLSPACE_PROFILE_ALLOCATIONS
-		tracy_memory_resource world_pool;
-		tracy_memory_resource ecs_pool;
-#endif
-
-	public:
-		world_arena();
-		~world_arena();
-
-		world_arena(const world_arena&) = delete;
-		world_arena& operator=(const world_arena&) noexcept = delete;
-
-		world_arena(world_arena&&) noexcept = delete;
-		world_arena& operator=(world_arena&&) noexcept = delete;
-
-	public:
-		[[nodiscard]]
-		std::pmr::memory_resource* world_resource() noexcept;
-
-		[[nodiscard]]
-		std::pmr::memory_resource* ecs_resource() noexcept;
-
-		void collect() const;
-	};
-
-	struct world_asset {
-		std::optional<byte_buffer> buffer;
+	struct world_asset { // NOLINT(*-pro-type-member-init)
+		std::optional<std::vector<std::byte>> buffer;
 		protocol::blake3_hash hash;
 	};
 
+	// TODO(Emily): Give world a sanctioned memory cap, gracefully OOM and hand
+	//              back the failure. Allow creator to audit memory impact of
+	//              asset set. Also will need a separate VRAM cap.
 	template<typename>
 	class world {
 	private:
-		using asset_stream_handler = awaitable(world_asset&, std::span<const std::byte>);
+		using asset_stream_handler = awaitable(
+				world_asset&,
+				std::span<const std::byte>);
 
 	protected:
 		enum class stage {
@@ -84,7 +55,7 @@ namespace crawlspace {
 		[[maybe_unused]]
 		stage stage;
 
-		pool_registry registry;
+		entt::registry registry;
 
 		std::shared_future<world_asset> world_manifest;
 
@@ -95,8 +66,7 @@ namespace crawlspace {
 		world(
 				common_state&,
 				boost::asio::thread_pool&,
-				boost::urls::url,
-				world_arena&);
+				boost::urls::url);
 
 		~world();
 

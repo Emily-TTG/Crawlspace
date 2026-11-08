@@ -53,7 +53,7 @@ namespace crawlspace::client {
 
 		boost::unordered::pmr::unordered_flat_map<
 				boost::urls::url,
-				web_connection> web_connections{ pools::general() };
+				web_connection> web_connections;
 
 	public:
 		client_session(

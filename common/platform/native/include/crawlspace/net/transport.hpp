@@ -1,6 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/allocator.hpp>
 
 #include <crawlspace/common/async.hpp>
 
@@ -41,7 +40,7 @@ namespace crawlspace::net {
 	public:
 		[[nodiscard]]
 		boost::asio::awaitable<boost::system::error_code> read(
-				packet_streambuf&,
+				boost::asio::basic_streambuf<>&,
 				decltype(boost::asio::transfer_exactly(0)));
 
 		[[nodiscard]]

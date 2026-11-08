@@ -35,16 +35,9 @@ namespace crawlspace {
 			boost::asio::thread_pool& io_pool,
 			transport&& reliable) :
 			logger(logger),
-			fiber_name(profile::unique_fiber_name("session")),
-			strand(make_strand(
-					io_pool,
-					fiber_name.c_str(),
-					profile::group::session)),
-			packet_resource(pools::packet()),
+			strand(io_pool.get_executor()),
 			reliable(std::move(reliable)),
-			buffer(
-					(std::numeric_limits<std::size_t>::max)(),
-					pool_allocator<char>{ packet_resource }),
+			buffer(std::numeric_limits<std::size_t>::max()),
 			schedule_next(true),
 			secure{},
 			schedule_finish_secure(false),
@@ -61,14 +54,6 @@ namespace crawlspace {
 	std::optional<std::size_t> session<child, transport>::encrypt(
 			const std::span<std::byte> ciphertext,
 			const std::span<const std::byte> plaintext) {
-
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"crypto::secretstream push",
-				profile::color::crypto,
-				profile::parameter::crypto_zones());
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, plaintext.size());
 
 		unsigned long long encrypted_length{};
 
@@ -96,14 +81,6 @@ namespace crawlspace {
 	std::optional<std::size_t> session<child, transport>::decrypt(
 			const std::span<std::byte> plaintext,
 			const std::span<const std::byte> ciphertext) {
-
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"crypto::secretstream pull",
-				profile::color::crypto,
-				profile::parameter::crypto_zones());
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, ciphertext.size());
 
 		unsigned long long decrypted_length{};
 		unsigned char tag{};
@@ -172,20 +149,14 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	[[nodiscard]]
-	std::optional<byte_buffer>
+	std::optional<std::vector<std::byte>>
 			session<child, transport>::get_bytes(const std::size_t length) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::get_bytes",
-				profile::color::session);
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE(length);
-
-		byte_buffer result(length, packet_resource);
+		std::vector<std::byte> result(length);
 
 		if(secure.stage == secure_stage::encrypted) {
 			const std::size_t size = length + protocol::ciphertext_overhead;
-			byte_buffer intermediate(size, packet_resource);
+			std::vector<std::byte> intermediate(size);
 
 			boost::asio::buffer_copy(
 					boost::asio::buffer(
@@ -263,15 +234,6 @@ namespace crawlspace {
 	template<typename child, typename transport>
 	template<typename type>
 	boost::asio::awaitable<bool> session<child, transport>::read() {
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::read",
-				profile::color::session);
-
-		constexpr auto profile_name =
-				magic_enum::enum_name(protocol::type_from_data<type>);
-
-		CRAWLSPACE_PROFILE_ZONE_NAME(profile_name.data(), profile_name.size());
-
 		if constexpr(!std::is_same_v<protocol::packet_header, type> &&
 				!boost::mp11::mp_contains<
 						protocol::secure_handshake_packets,
@@ -301,17 +263,6 @@ namespace crawlspace {
 			co_return false;
 		}
 
-		{
-			const std::size_t received = sizeof(type) +
-					(secure.stage == secure_stage::encrypted ?
-							protocol::ciphertext_overhead :
-							0);
-
-			CRAWLSPACE_PROFILE_ZONE_VALUE(received);
-			profile::counters::bytes_read.add(
-					static_cast<std::int64_t>(received));
-		}
-
 		const auto packet = get<type>();
 		if(!packet) co_return false;
 
@@ -332,9 +283,6 @@ namespace crawlspace {
 				schedule_next = false;
 				co_return false;
 			}
-
-			profile::counters::bytes_read.add(
-					static_cast<std::int64_t>(transfer));
 
 			const auto freeform = get_bytes(length);
 			if(!freeform) co_return false;
@@ -369,8 +317,6 @@ namespace crawlspace {
 					"packet type '{}' not allowed pre-authorization",
 					type_name);
 
-			profile::counters::packets_rejected.add();
-
 			return false;
 		}
 
@@ -383,21 +329,17 @@ namespace crawlspace {
 					"packet type '{}' not allowed post-authorization",
 					type_name);
 
-			profile::counters::packets_rejected.add();
-
 			return false;
 		}
 
 		if(guest && boost::mp11::mp_contains<
-			protocol::guest_disallowed_packets,
-			type>::value) {
+				protocol::guest_disallowed_packets,
+				type>::value) {
 
 			SPDLOG_LOGGER_ERROR(
 					logger,
 					"packet type '{}' not allowed as a guest client",
 					type_name);
-
-			profile::counters::packets_rejected.add();
 
 			return false;
 		}
@@ -412,15 +354,6 @@ namespace crawlspace {
 			const std::span<const std::byte> freeform) {
 
 		static_assert(!end_secure || (end_secure && do_encrypt));
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::send",
-				profile::color::session);
-
-		constexpr auto profile_name =
-				magic_enum::enum_name(protocol::type_from_data<type>);
-
-		CRAWLSPACE_PROFILE_ZONE_NAME(profile_name.data(), profile_name.size());
 
 		auto self = this->shared_from_this();
 
@@ -455,12 +388,7 @@ namespace crawlspace {
 				sizeof(type) + overhead +
 				(has_freeform ? freeform.size() + overhead : 0);
 
-		CRAWLSPACE_PROFILE_ZONE_VALUE(size);
-
-		profile::counters::packets_sent.add();
-		profile::counters::bytes_sent.add(static_cast<std::int64_t>(size));
-
-		byte_buffer data(size, packet_resource);
+		std::vector<std::byte> data(size);
 
 		constexpr protocol::packet_header header{
 				protocol::type_from_data<type>
@@ -529,10 +457,6 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	awaitable session<child, transport>::begin_secure() {
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"crypto::begin secure",
-				profile::color::crypto);
-
 		auto self = this->shared_from_this();
 
 		if(crypto_kx_keypair(
@@ -593,9 +517,6 @@ namespace crawlspace {
 	awaitable session<child, transport>::listen() {
 		auto self = this->shared_from_this();
 
-		profile::name_current_thread("asio io", profile::group::io);
-		profile::counters::sessions.add();
-
 		try {
 			while(schedule_next) {
 				if(schedule_finish_secure) {
@@ -627,8 +548,6 @@ namespace crawlspace {
 			}
 		}
 
-		profile::counters::sessions.remove();
-
 		co_await static_cast<child*>(this)->close();
 	}
 
@@ -649,26 +568,14 @@ namespace crawlspace {
 	bool session<child, transport>::consume_datagram(
 			const std::span<const std::byte> raw) {
 
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"net::datagram consume",
-				profile::color::net,
-				profile::parameter::datagram_zones());
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, raw.size());
-
 		if(!secure.have_datagram_key) return false;
 
 		constexpr std::size_t datagram_overhead =
 				sizeof(protocol::datagram_header) +
 				sizeof(protocol::datagram_footer);
 
-		if(raw.size() < datagram_overhead) {
-			CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-			profile::counters::datagram_malformed.add();
-
-			return false;
-		}
+		// TODO(Emily): Review all malformed packet exits to add to heat.
+		if(raw.size() < datagram_overhead) return false;
 
 		const auto* header = reinterpret_cast<
 				const protocol::datagram_header*>(raw.data());
@@ -693,18 +600,10 @@ namespace crawlspace {
 				footer->tag.data(),
 				computed.size()) != 0) {
 
-			CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-			profile::counters::datagram_tag_failures.add();
-
 			return false;
 		}
 
-		if(header->sequence == 0) {
-			CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-			profile::counters::datagram_malformed.add();
-
-			return false;
-		}
+		if(header->sequence == 0) return false;
 
 		// https://datatracker.ietf.org/doc/html/rfc4303
 		if(header->sequence > secure.datagram_receive_window_top) {
@@ -722,20 +621,10 @@ namespace crawlspace {
 			const auto offset =
 					secure.datagram_receive_window_top - header->sequence;
 
-			if(offset >= protocol::rfc4303_width) {
-				CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-				profile::counters::datagram_replays.add();
-
-				return false;
-			}
+			if(offset >= protocol::rfc4303_width) return false;
 
 			const auto bit = static_cast<protocol::rfc4303_type>(1) << offset;
-			if(secure.datagram_receive_window_mask & bit) {
-				CRAWLSPACE_PROFILE_ZONE_COLOR_VAR(zone, profile::color::error);
-				profile::counters::datagram_replays.add();
-
-				return false;
-			}
+			if(secure.datagram_receive_window_mask & bit) return false;
 
 			secure.datagram_receive_window_mask |= bit;
 		}
@@ -778,22 +667,11 @@ namespace crawlspace {
 	awaitable session<child, transport>::dispatch(
 			const protocol::packet_header& header) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"session::dispatch",
-				profile::color::session);
-
-		{
-			const auto name = magic_enum::enum_name(header.type);
-			CRAWLSPACE_PROFILE_ZONE_NAME(name.data(), name.size());
-		}
-
-		profile::counters::packets_read.add();
-
 		fu2::unique_function<awaitable()> deferred;
 		bool found = false;
 
 		// TODO(Emily): This ends up allocating coro frames for every packet
-		//              read<>(), as as mp_for_each<protocol::datagram_packets>
+		//              read<>(), as mp_for_each<protocol::datagram_packets>
 		//              make a better solution. Can also filter down by
 		//              direction.
 		boost::mp11::mp_for_each<protocol::packet_types>(
@@ -822,9 +700,6 @@ namespace crawlspace {
 					"invalid packet type '{}'",
 					magic_enum::enum_underlying(header.type));
 
-			CRAWLSPACE_PROFILE_ZONE_COLOR(profile::color::error);
-			profile::counters::packets_invalid.add();
-
 			co_return;
 		}
 
@@ -833,10 +708,6 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	bool session<child, transport>::populate_datagram_keys() {
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"crypto::kdf derive",
-				profile::color::crypto);
-
 		if(!secure.have_datagram_key) {
 			if(crypto_kdf_derive_from_key(
 					reinterpret_cast<unsigned char*>(secure.datagram_receive_key.data()),
@@ -875,14 +746,6 @@ namespace crawlspace {
 			const protocol::datagram_header& header,
 			const std::span<const std::byte> data) {
 
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"crypto::hmac tag",
-				profile::color::crypto,
-				profile::parameter::crypto_zones());
-
-		CRAWLSPACE_PROFILE_ZONE_VALUE_VAR(zone, data.size());
-
 		crypto_auth_hmacsha512256_state state{};
 
 		return crypto_auth_hmacsha512256_init(&state, reinterpret_cast<const unsigned char*>(key.data()), key.size()) != -1 &&
@@ -895,7 +758,7 @@ namespace crawlspace {
 
 	template<typename child, typename transport>
 	template<typename type>
-	std::unique_ptr<byte_buffer>
+	std::unique_ptr<std::vector<std::byte>>
 			session<child, transport>::make_datagram(
 			const type& packet) {
 
@@ -905,20 +768,9 @@ namespace crawlspace {
 						type>::value,
 				"packet type is not registered as a datagram packet");
 
-		CRAWLSPACE_PROFILE_ZONE_VAR_NAMED_COLORED(
-				zone,
-				"net::datagram build",
-				profile::color::net,
-				profile::parameter::datagram_zones());
-
 		[[maybe_unused]]
 		constexpr auto profile_name = magic_enum::enum_name(
 				protocol::type_from_data<type>);
-
-		CRAWLSPACE_PROFILE_ZONE_NAME_VAR(
-				zone,
-				profile_name.data(),
-				profile_name.size());
 
 		constexpr std::size_t size =
 				sizeof(protocol::datagram_header) +
@@ -927,7 +779,7 @@ namespace crawlspace {
 
 		++secure.datagram_send_sequence;
 
-		auto data = std::make_unique<byte_buffer>(size, packet_resource);
+		auto data = std::make_unique<std::vector<std::byte>>(size);
 
 		auto* header = reinterpret_cast<protocol::datagram_header*>(
 				data->data());
@@ -1001,10 +853,6 @@ namespace crawlspace {
 	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_request& request) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"crypto::kx server session keys",
-				profile::color::crypto);
-
 		auto self = this->shared_from_this();
 
 		if(secure.stage != secure_stage::unencrypted) {
@@ -1050,10 +898,6 @@ namespace crawlspace {
 	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_response& response) {
 
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"crypto::kx client session keys",
-				profile::color::crypto);
-
 		auto self = this->shared_from_this();
 
 		if(secure.stage != secure_stage::handshake) {
@@ -1096,10 +940,6 @@ namespace crawlspace {
 	template<typename child, typename transport>
 	awaitable session<child, transport>::handle(
 			const protocol::begin_secure_session_stream& stream) {
-
-		CRAWLSPACE_PROFILE_ZONE_NAMED_COLORED(
-				"crypto::secretstream init pull",
-				profile::color::crypto);
 
 		auto self = this->shared_from_this();
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/allocator.hpp>
 
 #include <boost/asio/completion_condition.hpp>
 #include <boost/asio/thread_pool.hpp>

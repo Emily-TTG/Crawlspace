@@ -3,11 +3,8 @@
 #include <crawlspace/client/formatter.inl>
 #include <crawlspace/client/sdl.hpp>
 
-#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
-#include <crawlspace/common/profile.hpp>
-#include <crawlspace/common/sinks.inl>
 
 #include <boost/asio/thread_pool.hpp>
 
@@ -23,17 +20,12 @@
 int main() {
 	using namespace crawlspace;
 
-	const allocator_scope allocator_scope{};
-
 	if(sodium_init() == -1) {
 		throw std::runtime_error("failed to initialize libsodium");
 	}
 
-	profile::describe_program("crawlspace-client");
-
-	std::array<std::shared_ptr<spdlog::sinks::sink>, 2> sinks{
+	std::array<std::shared_ptr<spdlog::sinks::sink>, 1> sinks{
 			std::make_shared<spdlog::sinks::stdout_sink_mt>(),
-			std::make_shared<profile_sink_mt>()
 	};
 
 	const logger_config settings{

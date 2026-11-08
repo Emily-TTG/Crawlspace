@@ -1,6 +1,5 @@
 #pragma once
 
-#include <crawlspace/common/allocator.hpp>
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 
@@ -63,14 +62,10 @@ namespace crawlspace {
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
 
-		std::string fiber_name;
-
 		strand_type strand;
 
-		std::pmr::memory_resource* packet_resource;
-
 		transport reliable;
-		packet_streambuf buffer;
+		boost::asio::basic_streambuf<> buffer;
 
 		bool schedule_next;
 
@@ -115,7 +110,7 @@ namespace crawlspace {
 		std::optional<type> get();
 
 		[[nodiscard]]
-		std::optional<byte_buffer> get_bytes(std::size_t);
+		std::optional<std::vector<std::byte>> get_bytes(std::size_t);
 
 		template<typename type, typename child_delayed = child>
 		requires has_handler<child_delayed, type>
@@ -179,7 +174,7 @@ namespace crawlspace {
 
 		template<typename type>
 		[[nodiscard]]
-		std::unique_ptr<byte_buffer> make_datagram(const type&);
+		std::unique_ptr<std::vector<std::byte>> make_datagram(const type&);
 
 		template<typename type>
 		requires has_handler<child, type>
