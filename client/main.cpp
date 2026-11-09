@@ -21,6 +21,7 @@
 
 #include <OgreRoot.h>
 #include <OgreLogManager.h>
+#include <OgreGLPlugin.h>
 
 namespace crawlspace::client {
 	struct app_state {
@@ -30,7 +31,10 @@ namespace crawlspace::client {
 
 		log_listener log_listener;
 		Ogre::LogManager log_manager;
+		Ogre::GLPlugin gl_plugin;
 		std::shared_ptr<Ogre::Root> ogre;
+		// TODO(Emily): Ensure order of destruction.
+		std::shared_ptr<Ogre::RenderWindow> render_window;
 
 		boost::asio::io_context event_dispatch;
 		dispatch dispatch;
@@ -66,7 +70,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 			.log_listener = client::log_listener(logger),
 			.log_manager = {},
+			.gl_plugin = {},
 			.ogre = {},
+			.render_window = {},
 
 			.event_dispatch = {},
 			.dispatch = client::dispatch(logger),
@@ -78,6 +84,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			&state.log_listener);
 
 	state.ogre = std::make_shared<Ogre::Root>("", "", "");
+	state.gl_plugin.install();
 
 	*appstate = &state;
 
@@ -128,7 +135,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	SPDLOG_LOGGER_INFO(
 			logger,
-			"{}",
+			"available display devices: {}",
 			enumerated.empty() ? "<no display modes>" : enumerated);
 
 	if(auto mapped = state.display.map_mode(mode, type); !mapped) {
@@ -141,9 +148,30 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 		return SDL_APP_FAILURE;
 	}
 
+	enumerated = "\n";
+
+	bool set_renderer = false;
 	for(const auto& renderer : state.ogre->getAvailableRenderers()) {
-		SPDLOG_LOGGER_INFO(logger, "- {}", renderer->getName());
+		enumerated += std::format("\t- {}", renderer->getName());
+
+		if(!set_renderer) {
+			set_renderer = true;
+			state.ogre->setRenderSystem(renderer);
+		}
 	}
+
+	SPDLOG_LOGGER_INFO(
+			logger,
+			"available render backends: {}",
+			enumerated.empty() ? "<no render backends>" : enumerated);
+
+	if(enumerated.empty()) {
+		client::telegraph_error(logger, "no render backends were available");
+		return SDL_APP_FAILURE;
+	}
+
+	state.ogre->initialise();
+	state.render_window = state.display.attach(*state.ogre);
 
 	// connect_future.wait();
 	//
@@ -190,11 +218,17 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
 	// TODO(Emily): Completely arbitrary -- should probably the remainder of
 	//              the framerate after graphics dispatch, minus a bit of
-	//              buffer for SDL's own machinery.
+	//              buffer for SDL's own machinery; but convention
+	//              (and latency) generally suggests we pump-then-render not
+	//              the inverse.
 	//              Should we just drain by `while(run_one())`?
 	//              `SDL_HINT_MAIN_CALLBACK_RATE` also gives us a capping
 	//              mechanism.
 	state.event_dispatch.run_for(4ms);
+
+	// TODO(Emily): This probably needs a distinct sync rate from the input
+	//              polling to match the display's selected mode.
+	state.ogre->renderOneFrame();
 
 	return state.dispatch.should_close() ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
 }

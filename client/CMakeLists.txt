@@ -9,6 +9,7 @@ target_link_libraries(client PRIVATE common server)
 target_link_libraries(
 		client PRIVATE
 		OgreMain
+		RenderSystem_GL
 		SDL3::SDL3-static)
 
 set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)

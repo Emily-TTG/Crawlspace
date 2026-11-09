@@ -1,13 +1,17 @@
 #include <crawlspace/client/display.hpp>
 #include <crawlspace/client/sdl.hpp>
 
+#include <OgreRoot.h>
+
+#include "OgreRenderWindow.h"
+
 namespace crawlspace::client {
 	display::display(
 			const std::shared_ptr<spdlog::logger>& logger,
 			const std::string_view title) :
 			logger(logger),
 			title(title),
-			base_mode{},
+			selected_type{},
 			window{} {
 
 		update_targets();
@@ -63,7 +67,7 @@ namespace crawlspace::client {
 					SDL_GetDesktopDisplayMode(id));
 
 			const bool primary = id == primary_id;
-			if(primary) base_mode = desktop;
+			if(primary) base_mode = *desktop;
 
 			targets.emplace_back(display_target{
 					.id = id,
@@ -78,6 +82,13 @@ namespace crawlspace::client {
 		}
 
 		SDL_free(displays);
+	}
+
+	glm::uvec2 display::base_windowed_size() const {
+		return {
+				base_mode ? base_mode->w / 2 : 1280,
+				base_mode ? base_mode->h / 2 : 720
+		};
 	}
 
 	std::span<const display_target> display::get_targets() {
@@ -115,8 +126,7 @@ namespace crawlspace::client {
 			return application_error(application_error_code::bad_display_mode);
 		}
 
-		const unsigned base_width = base_mode ? base_mode->w / 2 : 1280;
-		const unsigned base_height = base_mode ? base_mode->h / 2 : 720;
+		const auto base = base_windowed_size();
 
 		const SDL_PropertiesID properties = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
@@ -192,7 +202,8 @@ namespace crawlspace::client {
 				SDL_SetBooleanProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN,
-						type == map_type::windowed)) || failed;
+						// TODO(Emily): Handle this -- requires notifying Ogre.
+						/* type == map_type::windowed */ false)) || failed;
 
 		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
@@ -206,14 +217,14 @@ namespace crawlspace::client {
 				SDL_SetNumberProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER,
-						mode ? mode->w : base_width)) || failed;
+						mode ? mode->w : base.x)) || failed;
 
 		failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
 				logger,
 				SDL_SetNumberProperty(
 						properties,
 						SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER,
-						mode ? mode->h : base_height)) || failed;
+						mode ? mode->h : base.y)) || failed;
 
 		if(type == map_type::windowed) {
 			failed = !CRAWLSPACE_ERROR_LOG_SDL_BOOL(
@@ -258,6 +269,65 @@ namespace crawlspace::client {
 					application_error_code::external_library_error);
 		}
 
+		selected_mode = mode ?
+				std::optional<const SDL_DisplayMode&>(*mode) :
+				std::nullopt;
+
+		selected_type = type;
+
 		return boost::outcome_v2::success();
+	}
+
+	std::shared_ptr<Ogre::RenderWindow> display::attach(
+			Ogre::Root& root) const {
+
+		if(!window) {
+			SPDLOG_LOGGER_ERROR(logger, "display is not initialized");
+			return nullptr;
+		}
+
+		Ogre::NameValuePairList parameters{};
+
+		const SDL_PropertiesID properties = CRAWLSPACE_ERROR_LOG_SDL_BOOL(
+				logger,
+				SDL_GetWindowProperties(window));
+
+		// TODO(Emily): Unhandled platforms:
+		//              - Android
+		//              - iOS
+		//              - macOS
+		//              - Windows
+		//              - Emscripten
+		//              - Wayland
+#ifdef __linux__
+		const Sint64 xid = SDL_GetNumberProperty(
+				properties,
+				SDL_PROP_WINDOW_X11_WINDOW_NUMBER,
+				-1);
+
+		if(xid == -1) {
+			SPDLOG_LOGGER_ERROR(logger, "failed to retrieve X11 window");
+			return nullptr;
+		}
+
+		parameters["externalWindowHandle"] = Ogre::StringConverter::toString(
+				static_cast<std::size_t>(xid));
+#else
+# error "No window handoff adapter available"
+#endif
+
+		const auto base = base_windowed_size();
+
+		return {
+				root.createRenderWindow(
+						"Crawlspace",
+						selected_mode ? selected_mode->w : base.x,
+						selected_mode ? selected_mode->h : base.y,
+						selected_type == map_type::exclusive,
+						&parameters),
+				[&root](Ogre::RenderWindow* window) {
+					root.destroyRenderTarget(window);
+				}
+		};
 	}
 }

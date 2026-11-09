@@ -1,6 +1,13 @@
 #pragma once
 
+#include <glm/vec2.hpp>
+
 #include <SDL3/SDL_video.h>
+
+namespace Ogre {
+	class Root;
+	class RenderWindow;
+}
 
 namespace crawlspace::client {
 	struct display_target {
@@ -26,7 +33,10 @@ namespace crawlspace::client {
 		std::string title;
 
 		std::vector<display_target> targets;
-		const SDL_DisplayMode* base_mode;
+		std::optional<const SDL_DisplayMode&> base_mode;
+
+		map_type selected_type;
+		std::optional<const SDL_DisplayMode&> selected_mode;
 
 		SDL_Window* window;
 
@@ -45,14 +55,21 @@ namespace crawlspace::client {
 		void cleanup_targets() const;
 		void update_targets();
 
+		[[nodiscard]]
+		glm::uvec2 base_windowed_size() const;
+
 	public:
 		[[nodiscard]]
 		std::span<const display_target> get_targets();
 
 		// Windowed display mode defaults to half the desktop display mode of
 		// the target display.
+		[[nodiscard]]
 		boost::outcome_v2::result<void> map_mode(
 				const SDL_DisplayMode*,
 				map_type);
+
+		[[nodiscard]]
+		std::shared_ptr<Ogre::RenderWindow> attach(Ogre::Root&) const;
 	};
 }
