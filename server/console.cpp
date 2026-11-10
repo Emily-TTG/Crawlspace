@@ -213,7 +213,7 @@ done:
 		coroutine::spawn_detached(
 				io_pool,
 				[&state = state,
-						user_id = state.uuid_generator(),
+						user_id = state.common.uuid_generator(),
 						username = std::string(arguments[0]),
 						password = std::string(arguments[1])]() -> awaitable {
 

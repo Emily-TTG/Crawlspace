@@ -7,6 +7,8 @@
 
 #include <tbb/task_arena.h>
 
+#include <boost/uuid/uuid_generators.hpp>
+
 namespace crawlspace {
 	// TODO(Emily): Add xxHash to all string hashes.
 	//              Needs boost::hash_is_avalanching.
@@ -17,6 +19,8 @@ namespace crawlspace {
 		common_config config;
 
 		tbb::task_arena generic_pool;
+
+		boost::uuids::random_generator uuid_generator;
 
 		// TODO(Emily): When using a central proxy, this can collapse down to
 		//              a single connection.

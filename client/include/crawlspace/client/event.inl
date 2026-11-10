@@ -22,7 +22,7 @@ namespace crawlspace::client {
 			SPDLOG_LOGGER_TRACE(
 					logger,
 					"unhandled event type '{}'",
-					magic_enum::enum_name(kind));
+					event_name(kind));
 		}
 
 		co_return;

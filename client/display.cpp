@@ -95,6 +95,15 @@ namespace crawlspace::client {
 		return targets;
 	}
 
+	glm::uvec2 display::get_dimension() const {
+		const auto base = base_windowed_size();
+
+		return {
+				selected_mode ? selected_mode->w : base.x,
+				selected_mode ? selected_mode->h : base.y
+		};
+	}
+
 	boost::outcome_v2::result<void> display::map_mode(
 			const SDL_DisplayMode* mode,
 			const map_type type) {
@@ -316,18 +325,19 @@ namespace crawlspace::client {
 # error "No window handoff adapter available"
 #endif
 
-		const auto base = base_windowed_size();
-
-		return {
+	    // TODO(Emily): Possibly need to specialize for
+	    //              `RenderWindow::getViewPointToPixelScale`?
+		return std::shared_ptr<Ogre::RenderWindow>{
 				root.createRenderWindow(
 						"Crawlspace",
-						selected_mode ? selected_mode->w : base.x,
-						selected_mode ? selected_mode->h : base.y,
+						get_dimension().x,
+						get_dimension().y,
 						selected_type == map_type::exclusive,
 						&parameters),
-				[&root](Ogre::RenderWindow* window) {
-					root.destroyRenderTarget(window);
-				}
+		        std::bind(
+		                &Ogre::Root::destroyRenderTarget,
+		                root,
+		                std::placeholders::_1)
 		};
 	}
 }

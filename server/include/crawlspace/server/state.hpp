@@ -7,9 +7,6 @@
 #include <crawlspace/common/log.hpp>
 #include <crawlspace/common/state.hpp>
 
-#include <boost/uuid/uuid.hpp>
-#include <boost/uuid/uuid_generators.hpp>
-
 namespace crawlspace::server {
 	class database;
 	class server_session;
@@ -34,8 +31,6 @@ namespace crawlspace::server {
 
 		world_map worlds;
 		session_map sessions;
-
-		boost::uuids::random_generator uuid_generator;
 
 		std::unique_ptr<world_location_provider> world_location;
 	};

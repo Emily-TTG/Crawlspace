@@ -1,5 +1,7 @@
 #include <crawlspace/client/event.inl>
 
+#include <crawlspace/client/sdl/enum.hpp>
+
 #include <magic_enum/magic_enum_utility.hpp>
 
 namespace crawlspace::client {

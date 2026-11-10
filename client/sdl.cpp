@@ -1,5 +1,7 @@
 #include <crawlspace/client/sdl.hpp>
 
+#include <crawlspace/client/sdl/enum.hpp>
+
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_messagebox.h>
 
@@ -87,6 +89,10 @@ namespace crawlspace::client {
 		}
 
 		return true;
+	}
+
+	std::string_view event_name(const SDL_EventType type) {
+		return magic_enum::enum_name(type);
 	}
 
 	std::string_view pixel_format_name(const SDL_PixelFormat format) {

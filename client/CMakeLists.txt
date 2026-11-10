@@ -9,7 +9,9 @@ target_link_libraries(client PRIVATE common server)
 target_link_libraries(
 		client PRIVATE
 		OgreMain
+		OgreRTShaderSystem
 		RenderSystem_GL
+		rmlui
 		SDL3::SDL3-static)
 
 set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
@@ -30,6 +32,10 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/ogre.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/sdl.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/state.hpp
+
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/rml/render.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/rml/system.hpp
 
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp
 		${CMAKE_CURRENT_LIST_DIR}/display.cpp
@@ -38,6 +44,9 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/main.cpp
 		${CMAKE_CURRENT_LIST_DIR}/ogre.cpp
 		${CMAKE_CURRENT_LIST_DIR}/sdl.cpp
+
+		${CMAKE_CURRENT_LIST_DIR}/rml/render.cpp
+		${CMAKE_CURRENT_LIST_DIR}/rml/system.cpp
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_CLIENT_NATIVE}/connect.cpp>
 

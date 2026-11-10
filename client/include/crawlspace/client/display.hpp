@@ -62,6 +62,9 @@ namespace crawlspace::client {
 		[[nodiscard]]
 		std::span<const display_target> get_targets();
 
+		[[nodiscard]]
+		glm::uvec2 get_dimension() const;
+
 		// Windowed display mode defaults to half the desktop display mode of
 		// the target display.
 		[[nodiscard]]

@@ -4,6 +4,9 @@
 #include <crawlspace/client/formatter.inl>
 #include <crawlspace/client/ogre.hpp>
 #include <crawlspace/client/sdl.hpp>
+#include <crawlspace/client/state.hpp>
+
+#include <crawlspace/client/rml/render.hpp>
 
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/log.hpp>
@@ -21,27 +24,10 @@
 
 #include <OgreRoot.h>
 #include <OgreLogManager.h>
+#include <OgreRenderWindow.h>
 #include <OgreGLPlugin.h>
 
-namespace crawlspace::client {
-	struct app_state {
-		std::shared_ptr<spdlog::logger> logger;
-
-		display display;
-
-		log_listener log_listener;
-		Ogre::LogManager log_manager;
-		Ogre::GLPlugin gl_plugin;
-		std::shared_ptr<Ogre::Root> ogre;
-		// TODO(Emily): Ensure order of destruction.
-		std::shared_ptr<Ogre::RenderWindow> render_window;
-
-		boost::asio::io_context event_dispatch;
-		dispatch dispatch;
-
-		boost::asio::thread_pool io_pool;
-	};
-}
+#include <RmlUi/Core.h>
 
 // TODO(Emily): Need to review all the ReSharper/clang-tidy suppressions some
 //              may be overly noisy.
@@ -63,16 +49,30 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	if(!client::create_sdl_environment(logger)) return SDL_APP_FAILURE;
 
-	client::app_state& state = *new client::app_state{
+	auto& state = *new client::client_state{
+			.common = {
+					.config = {
+							.allow_world_asset_from_local_peer = true
+					},
+					.generic_pool = tbb::task_arena(1),
+					.uuid_generator = {},
+					.web_connections = {}
+			},
+
 			.logger = logger,
 
 			.display = { logger, "Crawlspace" },
 
-			.log_listener = client::log_listener(logger),
+			.log_listener = client::ogre::log_listener(logger),
 			.log_manager = {},
 			.gl_plugin = {},
 			.ogre = {},
+			.scene_manager = {},
 			.render_window = {},
+
+			.render_interface = {},
+			.system_interface = {},
+			.rml = {},
 
 			.event_dispatch = {},
 			.dispatch = client::dispatch(logger),
@@ -83,7 +83,14 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);
 
-	state.ogre = std::make_shared<Ogre::Root>("", "", "");
+	state.ogre = std::make_unique<Ogre::Root>("", "", "");
+	state.scene_manager = std::shared_ptr<Ogre::SceneManager>(
+			state.ogre->createSceneManager(),
+			std::bind(
+					&Ogre::Root::destroySceneManager,
+					state.ogre.get(),
+					std::placeholders::_1));
+
 	state.gl_plugin.install();
 
 	*appstate = &state;
@@ -173,6 +180,41 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	state.ogre->initialise();
 	state.render_window = state.display.attach(*state.ogre);
 
+	state.system_interface = std::make_unique<client::rml::system_interface>(
+			logger);
+
+	Rml::SetSystemInterface(state.system_interface.get());
+	// TODO(Emily): Need to redirect Rml logs.
+	if(!Rml::Initialise()) {
+		client::telegraph_error(logger, "failed to initialize RmlUI");
+		return SDL_APP_FAILURE;
+	}
+
+	state.render_interface = std::make_unique<client::rml::render_interface>(
+			logger,
+			state);
+
+	state.render_window->addListener(state.render_interface.get());
+	state.rml = Rml::CreateContext(
+			"Crawlspace",
+			std::bit_cast<Rml::Vector2i>(state.display.get_dimension()),
+			state.render_interface.get(),
+			nullptr /* TODO(Emily): `TextInputHandler`. */);
+
+	state.render_interface->set_document(state.rml->LoadDocumentFromMemory(
+R"(
+#test
+{
+	background-color: #FF0000;
+	border: 1px #00FF00;
+
+	width: 300px;
+	height: 300px;
+}
+
+<div id="test"></div>
+)"));
+
 	// connect_future.wait();
 	//
 	// auto result = connect_future.get();
@@ -210,7 +252,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 SDL_AppResult SDL_AppIterate(void* appstate) {
 	using namespace crawlspace;
 
-	[[maybe_unused]] auto& state = *static_cast<client::app_state*>(appstate);
+	auto& state = *static_cast<client::client_state*>(appstate);
 
 	// Need to kick the `io_context` awake since it's not handling any
 	// "real" event traffic.
@@ -237,7 +279,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
 	using namespace crawlspace;
 
-	auto& state = *static_cast<client::app_state*>(appstate);
+	auto& state = *static_cast<client::client_state*>(appstate);
 
 	coroutine::spawn_detached(
 			state.event_dispatch,
@@ -249,7 +291,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
 void SDL_AppQuit(void* appstate, SDL_AppResult) {
 	using namespace crawlspace;
 
-	auto& state = *static_cast<client::app_state*>(appstate);
+	Rml::Shutdown();
+
+	auto& state = *static_cast<client::client_state*>(appstate);
 
 	state.io_pool.join();
 

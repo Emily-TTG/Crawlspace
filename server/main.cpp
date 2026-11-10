@@ -72,6 +72,7 @@ int main() {
 							.allow_world_asset_from_local_peer = true,
 					},
 					.generic_pool = tbb::task_arena(generic_thread_count),
+					.uuid_generator = {},
 					.web_connections = {}
 			},
 			.logger_config = {
@@ -85,7 +86,6 @@ int main() {
 			.database = {},
 			.worlds = {},
 			.sessions = {},
-			.uuid_generator = {},
 			.world_location = std::make_unique<
 					server::null_world_location_provider>()
 	};

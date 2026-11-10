@@ -140,7 +140,7 @@ namespace crawlspace::server {
 	awaitable server_session::handle(const protocol::authorize_guest&) {
 		auto self = this->shared_from_this();
 
-		uuid = state.uuid_generator();
+		uuid = state.common.uuid_generator();
 
 		if(!state.sessions.try_emplace(uuid, self)) {
 			co_await send<protocol::authorize_failure>({

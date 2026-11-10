@@ -31,7 +31,7 @@ namespace crawlspace {
 
 	// TODO(Emily): Give world a sanctioned memory cap, gracefully OOM and hand
 	//              back the failure. Allow creator to audit memory impact of
-	//              asset set. Also will need a separate VRAM cap.
+	//              asset set.
 	template<typename>
 	class world {
 	private:

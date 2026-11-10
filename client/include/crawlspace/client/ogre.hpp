@@ -2,7 +2,7 @@
 
 #include <OgreLog.h>
 
-namespace crawlspace::client {
+namespace crawlspace::client::ogre {
 	class log_listener : public Ogre::LogListener {
 	private:
 		std::shared_ptr<spdlog::logger> logger;

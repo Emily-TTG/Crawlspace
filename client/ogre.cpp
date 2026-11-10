@@ -1,6 +1,6 @@
 #include <crawlspace/client/ogre.hpp>
 
-namespace crawlspace::client {
+namespace crawlspace::client::ogre {
 	log_listener::log_listener(const std::shared_ptr<spdlog::logger>& logger) :
 			logger(logger) {}
 
