@@ -165,8 +165,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/url.cpp
 		${CMAKE_CURRENT_LIST_DIR}/world.cpp
 
-		${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common/version.hpp
-
 		$<$<NOT:$<PLATFORM_ID:Windows>>:${CRAWLSPACE_COMMON_UNIX}/error.cpp>
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/transport.cpp>

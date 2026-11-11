@@ -111,6 +111,9 @@
 	url = https://github.com/BLAKE3-team/BLAKE3
 	shallow = true
 	ignore = dirty
+
 [submodule "client/vendor/rmlui"]
 	path = client/vendor/rmlui
 	url = https://github.com/mikke89/RmlUi/
+	shallow = true
+	ignore = dirty

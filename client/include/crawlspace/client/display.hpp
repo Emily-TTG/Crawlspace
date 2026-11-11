@@ -33,10 +33,10 @@ namespace crawlspace::client {
 		std::string title;
 
 		std::vector<display_target> targets;
-		std::optional<const SDL_DisplayMode&> base_mode;
+		const SDL_DisplayMode* base_mode;
 
 		map_type selected_type;
-		std::optional<const SDL_DisplayMode&> selected_mode;
+		const SDL_DisplayMode* selected_mode;
 
 		SDL_Window* window;
 

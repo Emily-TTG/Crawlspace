@@ -2,8 +2,11 @@
 #include <crawlspace/client/sdl.hpp>
 
 #include <OgreRoot.h>
+#include <OgreRenderWindow.h>
 
-#include "OgreRenderWindow.h"
+#ifdef __APPLE__
+# include <TargetConditionals.h>
+#endif
 
 namespace crawlspace::client {
 	display::display(
@@ -11,6 +14,7 @@ namespace crawlspace::client {
 			const std::string_view title) :
 			logger(logger),
 			title(title),
+            base_mode{},
 			selected_type{},
 			window{} {
 
@@ -67,7 +71,7 @@ namespace crawlspace::client {
 					SDL_GetDesktopDisplayMode(id));
 
 			const bool primary = id == primary_id;
-			if(primary) base_mode = *desktop;
+			if(primary) base_mode = desktop;
 
 			targets.emplace_back(display_target{
 					.id = id,
@@ -278,10 +282,7 @@ namespace crawlspace::client {
 					application_error_code::external_library_error);
 		}
 
-		selected_mode = mode ?
-				std::optional<const SDL_DisplayMode&>(*mode) :
-				std::nullopt;
-
+		selected_mode = mode ? mode : nullptr;
 		selected_type = type;
 
 		return boost::outcome_v2::success();
@@ -319,8 +320,20 @@ namespace crawlspace::client {
 			return nullptr;
 		}
 
-		parameters["externalWindowHandle"] = Ogre::StringConverter::toString(
-				static_cast<std::size_t>(xid));
+		parameters["externalWindowHandle"] = std::to_string(xid);
+#elif defined(TARGET_OS_OSX)
+		const void* cocoa = SDL_GetPointerProperty(
+				properties,
+				SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
+				nullptr);
+
+		if(!cocoa) {
+			SPDLOG_LOGGER_ERROR(logger, "failed to retrieve Cocoa window");
+			return nullptr;
+		}
+
+		parameters["externalWindowHandle"] = std::to_string(
+				reinterpret_cast<std::uintptr_t>(cocoa));
 #else
 # error "No window handoff adapter available"
 #endif
@@ -334,10 +347,11 @@ namespace crawlspace::client {
 						get_dimension().y,
 						selected_type == map_type::exclusive,
 						&parameters),
-		        std::bind(
-		                &Ogre::Root::destroyRenderTarget,
-		                root,
-		                std::placeholders::_1)
+				std::bind(
+						static_cast<void(Ogre::Root::*)(Ogre::RenderTarget*)>(
+								&Ogre::Root::destroyRenderTarget),
+						&root,
+						std::placeholders::_1)
 		};
 	}
 }

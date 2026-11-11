@@ -179,6 +179,13 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	state.ogre->initialise();
 	state.render_window = state.display.attach(*state.ogre);
+	if(!state.render_window) {
+		client::telegraph_error(
+				logger,
+				"failed to attach render backend to display");
+
+		return SDL_APP_FAILURE;
+	}
 
 	state.system_interface = std::make_unique<client::rml::system_interface>(
 			logger);
