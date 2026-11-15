@@ -25,21 +25,31 @@
 //              `Components/Overlay/src/OgreImGuiOverlay.cpp`.
 
 namespace crawlspace::client::rml {
-	renderable::renderable() { // NOLINT(*-pro-type-member-init)
+	renderable::renderable() :
+			texel_adjust(1.0f),
+			translation(1.0f),
+			transform(1.0f),
+			computed(1.0f) {
+
 		{
+			auto& resource_group_manager =
+					Ogre::ResourceGroupManager::getSingleton();
+
+			if(!resource_group_manager.resourceGroupExists("rmlui")) {
+				resource_group_manager.createResourceGroup("rmlui");
+			}
+
 			auto& material_manager = Ogre::MaterialManager::getSingleton();
 
 			material = material_manager.create(
 					"rmlui/material",
-					Ogre::RGN_INTERNAL);
+					"rmlui");
 
 			pass = material->getTechnique(0)->getPass(0);
 			pass->setCullingMode(Ogre::CULL_NONE);
 			pass->setVertexColourTracking(Ogre::TVC_DIFFUSE);
 			pass->setSceneBlendingOperation(Ogre::SBO_ADD);
-			pass->setSeparateSceneBlending(
-					Ogre::SBF_SOURCE_ALPHA,
-					Ogre::SBF_ONE_MINUS_SOURCE_ALPHA,
+			pass->setSceneBlending(
 					Ogre::SBF_ONE,
 					Ogre::SBF_ONE_MINUS_SOURCE_ALPHA);
 
@@ -55,9 +65,36 @@ namespace crawlspace::client::rml {
 			// TODO(Emily): RTShaderSystem programmable-pipeline polyfill.
 		}
 
+		{
+			auto& texture_manager = Ogre::TextureManager::getSingleton();
+
+			// TODO(Emily): Could be shared across instances.
+			blank_texture = texture_manager.createManual(
+					"rmlui/texture-blank",
+					"rmlui",
+					Ogre::TEX_TYPE_2D,
+					1,
+					1,
+					1,
+					0,
+					Ogre::PixelFormat::PF_R8G8B8A8,
+					Ogre::HBU_GPU_ONLY);
+
+			const Ogre::HardwarePixelBufferPtr buffer =
+					blank_texture->getBuffer();
+
+			constexpr std::uint32_t texel = 0xFFFF'FFFF;
+			buffer->writeData(0, sizeof(texel), &texel, true);
+
+			blank_texture->load();
+		}
+
 		operation.operationType = Ogre::RenderOperation::OT_TRIANGLE_LIST;
 		operation.useIndexes = true;
 		operation.useGlobalInstancing = false;
+
+		mUseIdentityProjection = true;
+		mUseIdentityView = true;
 	}
 
 	renderable::~renderable() = default;
@@ -77,18 +114,19 @@ namespace crawlspace::client::rml {
 		const float bottom =
 				static_cast<float>(render_target.getHeight()) + offset_y;
 
-		texel_adjust = glm::mat4(
+		texel_adjust = glm::transpose(glm::mat4(
 				2.0f / (right - left),  0.0f                 ,  0.0f, (left + right) / (left - right),
 				0.0f                 , -2.0f / (bottom - top),  0.0f, (top + bottom) / (bottom - top),
 				0.0f                 ,  0.0f                 , -1.0f, 0.0f                           ,
-				0.0f                 ,  0.0f                 ,  0.0f, 1.0f                           );
+				0.0f                 ,  0.0f                 ,  0.0f, 1.0f                           ));
 	}
 
-	void renderable::compute_transform(const glm::mat4& view_projection) {
-		computed = view_projection *
-				glm::translate(glm::mat4{}, glm::vec3(translation, 0.0f)) *
-				transform *
-				texel_adjust;
+	void renderable::compute_transform() {
+		const auto translated = glm::translate(
+				glm::mat4(1.0f),
+				glm::vec3(translation, 0.0f));
+
+		computed = texel_adjust * translated * transform;
 	}
 
 	void renderable::set_translation(const glm::vec2& value) {
@@ -106,7 +144,7 @@ namespace crawlspace::client::rml {
 
 	void renderable::set_texture(const Ogre::TexturePtr& texture) const {
 		if(texture) texture_unit->setTexture(texture);
-		else texture_unit->setBlank();
+		else texture_unit->setTexture(blank_texture);
 	}
 
 	Ogre::Pass* renderable::get_pass() const {
@@ -122,7 +160,7 @@ namespace crawlspace::client::rml {
 	}
 
 	void renderable::getWorldTransforms(Ogre::Matrix4* out) const {
-		*out = std::bit_cast<Ogre::Matrix4>(computed);
+		*out = std::bit_cast<Ogre::Matrix4>(glm::transpose(computed));
 	}
 
 	Ogre::Real renderable::getSquaredViewDepth(const Ogre::Camera*) const {
@@ -137,14 +175,8 @@ namespace crawlspace::client::rml {
 	render_interface::render_interface(
 			const std::shared_ptr<spdlog::logger>& logger,
 			client_state& state) :
-			Overlay("rmlui/overlay"),
 			logger(logger),
 			state(state),
-			view_projection(glm::ortho(
-					0.0f,
-					static_cast<float>(state.display.get_dimension().x),
-					static_cast<float>(state.display.get_dimension().y),
-					0.0f)),
 			scissor_enabled(false),
 			document{} {}
 
@@ -152,6 +184,15 @@ namespace crawlspace::client::rml {
 
 	void render_interface::set_document(Rml::ElementDocument* value) {
 		document = value;
+	}
+
+	void render_interface::postRenderQueues() {
+		renderable.update_texel_adjust(state);
+
+		state.rml->Update();
+		state.rml->Render();
+
+		state.ogre->getRenderSystem()->setScissorTest(false);
 	}
 
 	Rml::CompiledGeometryHandle render_interface::CompileGeometry(
@@ -179,7 +220,7 @@ namespace crawlspace::client::rml {
 		declaration->addElement(
 				0,
 				offsetof(Rml::Vertex, colour),
-				Ogre::VET_UBYTE4,
+				Ogre::VET_UBYTE4_NORM,
 				Ogre::VES_COLOUR);
 
 		declaration->addElement(
@@ -233,13 +274,12 @@ namespace crawlspace::client::rml {
 			const Rml::TextureHandle texture) {
 
 		renderable.set_data(*reinterpret_cast<render_data*>(handle));
-		renderable.set_texture(
-				texture ?
-				textures.find(texture)->second :
-				nullptr);
+
+		const auto it = textures.find(texture);
+		renderable.set_texture(it != textures.end() ? it->second : nullptr);
 
 		renderable.set_translation(std::bit_cast<glm::vec2>(translation));
-		renderable.compute_transform(view_projection);
+		renderable.compute_transform();
 
 		state.ogre->getRenderSystem()->setScissorTest(
 				scissor_enabled,
@@ -312,5 +352,11 @@ namespace crawlspace::client::rml {
 
 	void render_interface::SetScissorRegion(const Rml::Rectanglei region) {
 		scissor_region = region;
+	}
+
+	void render_interface::SetTransform(const Rml::Matrix4f* matrix) {
+		glm::mat4 glm_matrix{};
+		std::memcpy(&glm_matrix, matrix->data(), sizeof(glm::mat4));
+		renderable.set_transform(glm_matrix);
 	}
 }

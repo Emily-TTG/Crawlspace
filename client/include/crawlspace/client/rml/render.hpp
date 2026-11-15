@@ -6,7 +6,7 @@
 #include <OgreSharedPtr.h>
 #include <OgreRenderable.h>
 #include <OgreRenderOperation.h>
-#include <OgreOverlay.h>
+#include <OgreRenderQueueListener.h>
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
@@ -39,6 +39,8 @@ namespace crawlspace::client::rml {
 		Ogre::Pass* pass;
 		Ogre::RenderOperation operation;
 
+		Ogre::TexturePtr blank_texture;
+
 		glm::mat4 texel_adjust;
 		glm::vec2 translation;
 		glm::mat4 transform;
@@ -51,7 +53,7 @@ namespace crawlspace::client::rml {
 
 	private:
 		void update_texel_adjust(const client_state&);
-		void compute_transform(const glm::mat4&);
+		void compute_transform();
 
 		void set_translation(const glm::vec2&);
 		void set_transform(const glm::mat4&);
@@ -78,7 +80,7 @@ namespace crawlspace::client::rml {
 
 	class render_interface final :
 			public Rml::RenderInterface,
-			public Ogre::Overlay {
+			public Ogre::RenderQueueListener {
 
 	private:
 		std::shared_ptr<spdlog::logger> logger;
@@ -90,8 +92,6 @@ namespace crawlspace::client::rml {
 		boost::unordered::unordered_flat_map<
 				Rml::TextureHandle,
 				Ogre::TexturePtr> textures;
-
-		glm::mat4 view_projection;
 
 		bool scissor_enabled;
 		Rml::Rectanglei scissor_region;
@@ -107,6 +107,9 @@ namespace crawlspace::client::rml {
 
 	public:
 		void set_document(Rml::ElementDocument*);
+
+	public:
+		void postRenderQueues() override;
 
 	public:
 		Rml::CompiledGeometryHandle CompileGeometry(
@@ -140,9 +143,10 @@ namespace crawlspace::client::rml {
 				Rml::ClipMaskOperation,
 				Rml::CompiledGeometryHandle,
 				Rml::Vector2f) override;
-
+		*/
 		void SetTransform(const Rml::Matrix4f*) override;
 
+		/*
 		Rml::LayerHandle PushLayer() override;
 		void CompositeLayers(
 				Rml::LayerHandle,

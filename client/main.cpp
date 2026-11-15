@@ -208,6 +208,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			logger,
 			state);
 
+	state.scene_manager->addRenderQueueListener(state.render_interface.get());
+
 	Rml::SetRenderInterface(state.render_interface.get());
 	Rml::Debugger::SetVisible(true);
 
@@ -217,15 +219,17 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			state.render_interface.get(),
 			nullptr /* TODO(Emily): `TextInputHandler`. */);
 
-	state.render_interface->set_document(state.rml->LoadDocumentFromMemory(
+	const auto document = state.rml->LoadDocumentFromMemory(
 R"(
 <rml>
 	<head>
 		<style>
 		#test
 		{
+			display: block;
+
 			background-color: #FF0000;
-			border: 1px #00FF00;
+			border: 4px #00FF00;
 
 			width: 300px;
 			height: 300px;
@@ -237,7 +241,9 @@ R"(
 		<div id="test"></div>
 	</body>
 </rml>
-)"));
+)");
+	document->Show();
+	state.render_interface->set_document(document);
 
 	// connect_future.wait();
 	//
