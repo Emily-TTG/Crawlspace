@@ -99,10 +99,13 @@ function(crawlspace_default_options TARGET)
 		c_strict_diagnostics(${TARGET})
 	endif()
 
+	# TODO(Emily): Want project-scope (including linked static libs) LTO
+	#              enforcable in future.
 	if(${CRAWLSPACE_IPO_SUPPORTED})
 		set_target_properties(
 				${TARGET} PROPERTIES
-				INTERPROCEDURAL_OPTIMIZATION TRUE)
+				INTERPROCEDURAL_OPTIMIZATION TRUE
+				INTERPROCEDURAL_OPTIMIZATION_DEBUG FALSE)
 	endif()
 
 	target_compile_options(

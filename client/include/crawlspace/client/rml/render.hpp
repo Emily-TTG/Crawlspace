@@ -6,7 +6,7 @@
 #include <OgreSharedPtr.h>
 #include <OgreRenderable.h>
 #include <OgreRenderOperation.h>
-#include <OgreRenderTargetListener.h>
+#include <OgreOverlay.h>
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
@@ -78,7 +78,7 @@ namespace crawlspace::client::rml {
 
 	class render_interface final :
 			public Rml::RenderInterface,
-			public Ogre::RenderTargetListener {
+			public Ogre::Overlay {
 
 	private:
 		std::shared_ptr<spdlog::logger> logger;
@@ -107,9 +107,6 @@ namespace crawlspace::client::rml {
 
 	public:
 		void set_document(Rml::ElementDocument*);
-
-	public:
-		void postRenderTargetUpdate(const Ogre::RenderTargetEvent&) override;
 
 	public:
 		Rml::CompiledGeometryHandle CompileGeometry(

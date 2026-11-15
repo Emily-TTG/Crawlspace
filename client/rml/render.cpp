@@ -19,7 +19,7 @@
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 
-#include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/Context.h>
 
 // NOTE(Emily): Heavily adapted from
 //              `Components/Overlay/src/OgreImGuiOverlay.cpp`.
@@ -51,6 +51,8 @@ namespace crawlspace::client::rml {
 			material->setLightingEnabled(false);
 			material->setDepthCheckEnabled(false);
 			material->setReceiveShadows(false);
+
+			// TODO(Emily): RTShaderSystem programmable-pipeline polyfill.
 		}
 
 		operation.operationType = Ogre::RenderOperation::OT_TRIANGLE_LIST;
@@ -103,7 +105,8 @@ namespace crawlspace::client::rml {
 	}
 
 	void renderable::set_texture(const Ogre::TexturePtr& texture) const {
-		texture_unit->setTexture(texture);
+		if(texture) texture_unit->setTexture(texture);
+		else texture_unit->setBlank();
 	}
 
 	Ogre::Pass* renderable::get_pass() const {
@@ -134,6 +137,7 @@ namespace crawlspace::client::rml {
 	render_interface::render_interface(
 			const std::shared_ptr<spdlog::logger>& logger,
 			client_state& state) :
+			Overlay("rmlui/overlay"),
 			logger(logger),
 			state(state),
 			view_projection(glm::ortho(
@@ -148,15 +152,6 @@ namespace crawlspace::client::rml {
 
 	void render_interface::set_document(Rml::ElementDocument* value) {
 		document = value;
-	}
-
-	void render_interface::postRenderTargetUpdate(
-			const Ogre::RenderTargetEvent&) {
-
-		if(!document) return;
-
-		renderable.update_texel_adjust(state);
-		document->Show();
 	}
 
 	Rml::CompiledGeometryHandle render_interface::CompileGeometry(
@@ -237,16 +232,11 @@ namespace crawlspace::client::rml {
 			const Rml::Vector2f translation,
 			const Rml::TextureHandle texture) {
 
-		if(!texture) {
-			SPDLOG_LOGGER_ERROR(
-					logger,
-					"untextured RmlUI render not yet handled");
-
-			return;
-		}
-
 		renderable.set_data(*reinterpret_cast<render_data*>(handle));
-		renderable.set_texture(textures.find(texture)->second);
+		renderable.set_texture(
+				texture ?
+				textures.find(texture)->second :
+				nullptr);
 
 		renderable.set_translation(std::bit_cast<glm::vec2>(translation));
 		renderable.compute_transform(view_projection);
@@ -288,7 +278,7 @@ namespace crawlspace::client::rml {
 		const auto texture_manager = state.ogre->getTextureManager();
 
 		const Ogre::TexturePtr texture = texture_manager->createManual(
-				"rmlui/tex-" +
+				"rmlui/texture-" +
 						boost::uuids::to_string(state.common.uuid_generator()),
 				"rmlui",
 				Ogre::TEX_TYPE_2D,

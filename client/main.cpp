@@ -25,9 +25,11 @@
 #include <OgreRoot.h>
 #include <OgreLogManager.h>
 #include <OgreRenderWindow.h>
+#include <OgreViewport.h>
 #include <OgreGLPlugin.h>
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Debugger/Debugger.h>
 
 // TODO(Emily): Need to review all the ReSharper/clang-tidy suppressions some
 //              may be overly noisy.
@@ -131,7 +133,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 				target.name,
 				target.primary ? " (primary)" : "");
 
-		enumerated += std::format("\t- {}\n", *target.desktop_mode);
+		enumerated += std::format("\t- {} (desktop)\n", *target.desktop_mode);
 
 		for(const auto& fullscreen : target.fullscreen_modes) {
 			enumerated += std::format("\t- {}\n", *fullscreen);
@@ -187,6 +189,11 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 		return SDL_APP_FAILURE;
 	}
 
+	Ogre::Camera* camera = state.scene_manager->createCamera("rmlui/camera");
+	Ogre::Viewport* viewport = state.render_window->addViewport(camera);
+	viewport->setBackgroundColour(Ogre::ColourValue{ 1, 0, 1, 1 });
+	viewport->setClearEveryFrame(true);
+
 	state.system_interface = std::make_unique<client::rml::system_interface>(
 			logger);
 
@@ -201,7 +208,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			logger,
 			state);
 
-	state.render_window->addListener(state.render_interface.get());
+	Rml::SetRenderInterface(state.render_interface.get());
+	Rml::Debugger::SetVisible(true);
+
 	state.rml = Rml::CreateContext(
 			"Crawlspace",
 			std::bit_cast<Rml::Vector2i>(state.display.get_dimension()),
@@ -210,16 +219,24 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	state.render_interface->set_document(state.rml->LoadDocumentFromMemory(
 R"(
-#test
-{
-	background-color: #FF0000;
-	border: 1px #00FF00;
+<rml>
+	<head>
+		<style>
+		#test
+		{
+			background-color: #FF0000;
+			border: 1px #00FF00;
 
-	width: 300px;
-	height: 300px;
-}
+			width: 300px;
+			height: 300px;
+		}
+		</style>
+	</head>
 
-<div id="test"></div>
+	<body>
+		<div id="test"></div>
+	</body>
+</rml>
 )"));
 
 	// connect_future.wait();
@@ -277,6 +294,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
 	// TODO(Emily): This probably needs a distinct sync rate from the input
 	//              polling to match the display's selected mode.
+	state.ogre->getRenderSystem()->_setRenderTarget(state.render_window.get());
 	state.ogre->renderOneFrame();
 
 	return state.dispatch.should_close() ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
@@ -303,6 +321,8 @@ void SDL_AppQuit(void* appstate, SDL_AppResult) {
 	auto& state = *static_cast<client::client_state*>(appstate);
 
 	state.io_pool.join();
+
+	state.render_interface.reset();
 
 	delete &state;
 }
