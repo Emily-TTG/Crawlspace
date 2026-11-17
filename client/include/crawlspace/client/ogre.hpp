@@ -7,6 +7,8 @@ namespace crawlspace::client::ogre {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
+		bool mask;
+
 	public:
 		// ReSharper disable once CppNonExplicitConvertingConstructor
 		log_listener(const std::shared_ptr<spdlog::logger>&);
@@ -18,6 +20,9 @@ namespace crawlspace::client::ogre {
 
 		log_listener(log_listener&&) noexcept;
 		log_listener& operator=(log_listener&&) noexcept;
+
+	public:
+		void set_masked(bool);
 
 	public:
 		void messageLogged(

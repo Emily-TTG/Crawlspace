@@ -2,7 +2,8 @@
 
 namespace crawlspace::client::ogre {
 	log_listener::log_listener(const std::shared_ptr<spdlog::logger>& logger) :
-			logger(logger) {}
+			logger(logger),
+			mask(true) {}
 
 	log_listener::~log_listener() = default;
 
@@ -13,6 +14,10 @@ namespace crawlspace::client::ogre {
 	log_listener::log_listener(log_listener&&) noexcept = default;
 	log_listener& log_listener::operator=(log_listener&&) noexcept = default;
 
+	void log_listener::set_masked(const bool value) {
+		mask = value;
+	}
+
 	void log_listener::messageLogged(
 				const Ogre::String& message,
 				const Ogre::LogMessageLevel message_level,
@@ -22,6 +27,7 @@ namespace crawlspace::client::ogre {
 
 		skip = true;
 
+		// ReSharper disable once CppInitializedValueIsAlwaysRewritten
 		spdlog::level::level_enum level{};
 		switch(message_level) {
 			case Ogre::LML_TRIVIAL: level = spdlog::level::trace; break;
@@ -30,6 +36,8 @@ namespace crawlspace::client::ogre {
 			case Ogre::LML_WARNING: level = spdlog::level::warn; break;
 			case Ogre::LML_CRITICAL: level = spdlog::level::critical; break;
 		}
+
+		if(level < spdlog::level::warn && mask) return;
 
 		logger->log(
 				spdlog::source_loc{
