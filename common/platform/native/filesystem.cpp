@@ -1,6 +1,7 @@
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/error.hpp>
 #include <crawlspace/common/filesystem.hpp>
+#include <crawlspace/common/formatter.inl>
 
 #include <boost/asio/bind_cancellation_slot.hpp>
 

@@ -54,3 +54,47 @@ struct std::formatter<llfio_v2::file_io_error, char> {
 		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
 	}
 };
+
+#ifndef __cpp_lib_format_path
+template<>
+struct std::formatter<std::filesystem::path, char> {
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	constexpr context::iterator parse(context& ctx) {
+		return ctx.begin();
+	}
+
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	context::iterator format(
+			const std::filesystem::path& path,
+			context& ctx) const {
+
+		std::ostringstream out{};
+		out << path.generic_string();
+
+		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
+	}
+};
+
+template<>
+struct std::formatter<std::filesystem::path, wchar_t> {
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	constexpr context::iterator parse(context& ctx) {
+		return ctx.begin();
+	}
+
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	context::iterator format(
+			const std::filesystem::path& path,
+			context& ctx) const {
+
+		std::wostringstream out{};
+		out << path.generic_wstring();
+
+		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
+	}
+};
+#endif
