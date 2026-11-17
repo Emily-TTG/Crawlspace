@@ -2,9 +2,8 @@
 #include <crawlspace/server/world.hpp>
 
 #include <crawlspace/common/net.hpp>
+#include <crawlspace/common/web.hpp>
 #include <crawlspace/common/world.inl>
-
-#include <crawlspace/net/web.hpp>
 
 namespace crawlspace {
 	template class world<server::server_world>;

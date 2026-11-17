@@ -2,8 +2,8 @@
 
 #include <crawlspace/common/session.hpp>
 
-#include <crawlspace/net/transport.hpp>
-#include <crawlspace/net/web.hpp>
+#include <../../../../common/platform/native/include/crawlspace/common/transport.hpp>
+#include <crawlspace/common/web.hpp>
 
 #include <boost/asio/awaitable.hpp>
 

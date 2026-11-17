@@ -15,13 +15,12 @@ target_link_libraries(
 		SDL3::SDL3-static)
 
 set(CRAWLSPACE_CLIENT_NATIVE ${CMAKE_CURRENT_LIST_DIR}/platform/native)
-set(CRAWLSPACE_CLIENT_WEB ${CMAKE_CURRENT_LIST_DIR}/platform/web)
+# TODO(Emily): Transport implementation for Emscripten target.
+# set(CRAWLSPACE_CLIENT_WEB ${CMAKE_CURRENT_LIST_DIR}/platform/web)
 
 target_include_directories(
 		client PRIVATE
-		${CMAKE_CURRENT_LIST_DIR}/include
-
-		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/include/crawlspace/net/transport.hpp>)
+		${CMAKE_CURRENT_LIST_DIR}/include)
 
 target_sources(
 		client PRIVATE
@@ -48,7 +47,4 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/rml/render.cpp
 		${CMAKE_CURRENT_LIST_DIR}/rml/system.cpp
 
-		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_CLIENT_NATIVE}/connect.cpp>
-
-		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/connect.cpp>
-		$<$<PLATFORM_ID:Emscripten>:${CRAWLSPACE_CLIENT_WEB}/transport.cpp>)
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_CLIENT_NATIVE}/connect.cpp>)

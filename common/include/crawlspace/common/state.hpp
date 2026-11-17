@@ -1,9 +1,9 @@
 #pragma once
 
 #include <crawlspace/common/config.hpp>
+#include <crawlspace/common/data.hpp>
 #include <crawlspace/common/url.hpp>
-
-#include <crawlspace/net/web.hpp>
+#include <crawlspace/common/web.hpp>
 
 #include <tbb/task_arena.h>
 
@@ -22,6 +22,8 @@ namespace crawlspace {
 
 		boost::uuids::random_generator uuid_generator;
 
+		data_source data;
+
 		// TODO(Emily): When using a central proxy, this can collapse down to
 		//              a single connection.
 		// TODO(Emily): In the long run it would be nice to query each server
@@ -30,6 +32,10 @@ namespace crawlspace {
 		// TODO(Emily): Who's responsible for sweeping dead connections?
 		//              They're not expensive but we shouldn't just let them
 		//              build up forever.
+		// TODO(Emily): HTTP/1's lack of connection multiplexing means we
+		//              should spawn multiple connections and use one-per-fetch
+		//              depending on the read/network requirements and
+		//              conditions.
 		web_connection_map web_connections;
 	};
 }

@@ -12,7 +12,8 @@ namespace crawlspace::client {
 		bool close_requested;
 
 	public:
-		explicit dispatch(const std::shared_ptr<spdlog::logger>&);
+		// ReSharper disable once CppNonExplicitConvertingConstructor
+		dispatch(const std::shared_ptr<spdlog::logger>&);
 		~dispatch();
 
 	public:

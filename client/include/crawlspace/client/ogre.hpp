@@ -8,7 +8,8 @@ namespace crawlspace::client::ogre {
 		std::shared_ptr<spdlog::logger> logger;
 
 	public:
-		explicit log_listener(const std::shared_ptr<spdlog::logger>&);
+		// ReSharper disable once CppNonExplicitConvertingConstructor
+		log_listener(const std::shared_ptr<spdlog::logger>&);
 		~log_listener() override;
 
 	public:

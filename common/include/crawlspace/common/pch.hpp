@@ -11,6 +11,7 @@
 #include <array>
 #include <bit>
 #include <concepts>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <future>
@@ -56,6 +57,9 @@
 
 #define SPDLOG_FUNCTION static_cast<const char*>(__PRETTY_FUNCTION__)
 #include <spdlog/spdlog.h>
+
+#define LLFIO_DISABLE_ABI_PERMUTATION
+#include <llfio/v2.0/llfio.hpp>
 
 using namespace std::string_view_literals;
 using namespace std::chrono_literals;

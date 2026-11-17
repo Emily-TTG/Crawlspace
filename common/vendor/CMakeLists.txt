@@ -9,6 +9,7 @@ set(
 		container
 		function_types
 		fusion
+		iostreams
 		json
 		lockfree
 		mp11
@@ -53,6 +54,13 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/glm SYSTEM EXCLUDE_FROM_ALL)
 set(SODIUM_STATIC ON)
 set(SODIUM_DISABLE_TESTS ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/libsodium SYSTEM EXCLUDE_FROM_ALL)
+
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/.quickcpplib_use_siblings)
+
+set(llfio_IS_DEPENDENCY ON)
+set(LLFIO_BUILD_EXAMPLES OFF)
+set(LLFIO_USE_EXPERIMENTAL_SG14_STATUS_CODE ON)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/llfio SYSTEM EXCLUDE_FROM_ALL)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/magic_enum SYSTEM EXCLUDE_FROM_ALL)
 

@@ -9,6 +9,7 @@
 #include <crawlspace/client/rml/render.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/filesystem.hpp>
 #include <crawlspace/common/log.hpp>
 
 #include <boost/asio/thread_pool.hpp>
@@ -43,7 +44,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	const logger_config settings{
 			.sinks = sinks,
-			.pattern = "[%Y-%m-%d %H:%M:%S.%e] [%n] [%l] [%@] %!(): %v"
+			.pattern = "[%Y-%m-%d %H:%M:%S.%e] [%n] [%l] [%@] %!: %v"
 	};
 
 	const auto logger = std::make_shared<spdlog::logger>("client");
@@ -54,10 +55,13 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	auto& state = *new client::client_state{
 			.common = {
 					.config = {
-							.allow_world_asset_from_local_peer = true
+							.allow_world_asset_from_local_peer = true,
+							.register_filesystem_data_source =
+									std::filesystem::canonical(".")
 					},
 					.generic_pool = tbb::task_arena(1),
 					.uuid_generator = {},
+					.data = {},
 					.web_connections = {}
 			},
 
@@ -65,7 +69,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 			.display = { logger, "Crawlspace" },
 
-			.log_listener = client::ogre::log_listener(logger),
+			.log_listener = { logger },
 			.log_manager = {},
 			.gl_plugin = {},
 			.ogre = {},
@@ -77,10 +81,29 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			.rml = {},
 
 			.event_dispatch = {},
-			.dispatch = client::dispatch(logger),
+			.dispatch = { logger },
 
 			.io_pool = {}
 	};
+
+	// TODO(Emily): Move out to common state init once we have config loading.
+	if(const auto& path =
+			state.common.config.register_filesystem_data_source) {
+
+		if(auto result = llfio_v2::path(path.value()); !result) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"failed to register filesystem data filter: {}",
+					result.assume_error().message());
+		}
+		else {
+			state.common.data.register_filter(
+					std::make_unique<filesystem_filter>(
+							logger,
+							state.io_pool.get_executor(),
+							std::move(result.assume_value())));
+		}
+	}
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);

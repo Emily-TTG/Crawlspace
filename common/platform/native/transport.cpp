@@ -1,5 +1,5 @@
-#include <crawlspace/net/iana.inl>
-#include <crawlspace/net/transport.hpp>
+#include <crawlspace/common/iana.inl>
+#include <crawlspace/common/transport.hpp>
 
 #include <boost/asio/read.hpp>
 #include <boost/asio/redirect_error.hpp>
@@ -26,8 +26,7 @@ namespace crawlspace::net {
 	native_reliable_transport& native_reliable_transport::operator=(
 			native_reliable_transport&&) noexcept = default;
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_reliable_transport::read(
+	awaitable_error native_reliable_transport::read(
 			boost::asio::basic_streambuf<>& buffer,
 			const decltype(boost::asio::transfer_exactly(0)) size) {
 
@@ -43,8 +42,7 @@ namespace crawlspace::net {
 		co_return error;
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_reliable_transport::write(
+	awaitable_error native_reliable_transport::write(
 			const boost::asio::const_buffer& buffer) {
 
 		boost::system::error_code error{};
@@ -113,8 +111,7 @@ namespace crawlspace::net {
 		co_return result;
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_unreliable_transport::write(
+	awaitable_error native_unreliable_transport::write(
 			const boost::asio::const_buffer& buffer,
 			const boost::asio::ip::udp::endpoint& endpoint) {
 
@@ -129,8 +126,7 @@ namespace crawlspace::net {
 		co_return error;
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_unreliable_transport::write(
+	awaitable_error native_unreliable_transport::write(
 			const boost::asio::const_buffer& buffer) {
 
 		co_return co_await write(buffer, default_remote);

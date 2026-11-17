@@ -7,6 +7,7 @@
 #include <crawlspace/client/rml/render.hpp>
 #include <crawlspace/client/rml/system.hpp>
 
+#include <crawlspace/common/data.hpp>
 #include <crawlspace/common/state.hpp>
 
 #include <OgreRoot.h>

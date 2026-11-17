@@ -11,6 +11,7 @@ namespace crawlspace {
 			boost::asio::thread_pool::executor_type>;
 
 	using awaitable = boost::asio::awaitable<void>;
+	using awaitable_error = boost::asio::awaitable<boost::system::error_code>;
 
 	// TODO(Emily): Spawn into memory pools.
 	class coroutine {
@@ -45,5 +46,9 @@ namespace crawlspace {
 		static boost::asio::awaitable<result> dispatch_arena(
 				tbb::task_arena&,
 				callable&&);
+
+		// Yields control flow back to the local execution context and checks
+		// for cancellation.
+		static boost::asio::awaitable<bool> yield();
 	};
 }

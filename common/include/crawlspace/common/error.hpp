@@ -7,6 +7,13 @@ namespace crawlspace {
 		// generic
 		external_library_error,
 		not_implemented,
+		operation_cancelled,
+
+		// filesystem
+		end_of_file,
+
+		// security
+		content_path_out_of_scope,
 
 		// web
 		url_origin_mismatch,

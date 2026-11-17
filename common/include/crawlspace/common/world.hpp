@@ -4,7 +4,7 @@
 #include <crawlspace/common/secure.hpp>
 #include <crawlspace/common/url.hpp>
 
-#include <crawlspace/net/web.hpp>
+#include <../../../platform/native/include/crawlspace/common/web.hpp>
 
 namespace abnf2spirit::mime {
 	struct parsed;
@@ -20,6 +20,35 @@ namespace abnf2spirit::mime {
 //              `{proxy-base}/{world-manfiest-hash}/{asset-hash}`, checks the
 //              global world directory for the world manifest hash, then allows
 //              requests to flow through while doing relevant content scanning.
+
+// TODO(Emily): Greater filesystem sandboxing with:
+//              Linux:
+//				- Use `openat2(dirfd, rel, RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_SYMLINKS)`
+//				  for enforcing the relative bounding.
+//              - `landlock_restrict_self` and associated calls for
+//                general net/IO controls.
+//              - `seccomp` filtering.
+//              FreeBSD:
+//              - Capsicum `cap_enter`/`cap_rights_limit` (probably
+//                needs per-world process isolation as it's very
+//                strict -- though we probably want that anyway
+//                long-term).
+//              macOS (Not a particularly serious deployment target):
+//              - `sandbox_init`/Seatbelt are deprecated but allegedly still
+//                 work.
+//              - `fcntl(fd, F_GETPATH)` for post-open path verification.
+//              Windows:
+//              - `CreateAppContainerProfile` and `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`
+//                from a parent launcher process.
+//              - `SetProcessMitigationPolicy(PROCESS_CREATION_CHILD_PROCESS_RESTRICTED ...)`.
+//              - `NtCreateFile()` w/ `RootDirectory = base`,
+//                `OBJ_DONT_REPARSE`+`FILE_FLAG_OPEN_REPARSE_POINT`.
+//              - `GetFinalPathNameByHandle` equiv. `F_GETPATH`.
+//              - NB: On Windows we need to cleanse paths of garbage signifiers
+//              like drive letters, NT paths, old devices, network device names
+//              etc.
+//              And all the top level system-specific deployment
+//              handling.
 
 namespace crawlspace {
 	struct common_state;

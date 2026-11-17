@@ -1,4 +1,4 @@
-#include <crawlspace/net/transport.hpp>
+#include <crawlspace/common/transport.hpp>
 
 namespace crawlspace::net {
 	std::size_t native_unreliable_transport::get_socket_concurrency(

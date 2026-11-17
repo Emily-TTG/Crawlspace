@@ -3,7 +3,7 @@
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/protocol.hpp>
 
-#include <crawlspace/net/transport.hpp>
+#include <../../../../common/platform/native/include/crawlspace/common/transport.hpp>
 
 #include <boost/asio/thread_pool.hpp>
 

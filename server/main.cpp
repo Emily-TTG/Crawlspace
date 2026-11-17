@@ -60,7 +60,7 @@ int main() {
 	boost::asio::thread_pool io_pool(io_threads);
 
 	constexpr auto pattern =
-			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!(): %v)";
+			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!: %v)";
 
 	const auto generic_thread_count = std::max<int>(
 			hardware_concurrency - io_threads,
@@ -70,9 +70,11 @@ int main() {
 			.common = {
 					.config = {
 							.allow_world_asset_from_local_peer = true,
+							.register_filesystem_data_source = std::nullopt
 					},
 					.generic_pool = tbb::task_arena(generic_thread_count),
 					.uuid_generator = {},
+					.data = {},
 					.web_connections = {}
 			},
 			.logger_config = {

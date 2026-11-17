@@ -117,3 +117,21 @@
 	url = https://github.com/mikke89/RmlUi/
 	shallow = true
 	ignore = dirty
+
+[submodule "common/vendor/llfio"]
+	path = common/vendor/llfio
+	url = https://github.com/ned14/llfio
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/quickcpplib"]
+	path = common/vendor/quickcpplib
+	url = https://github.com/ned14/quickcpplib
+	shallow = true
+	ignore = dirty
+
+[submodule "common/vendor/outcome"]
+	path = common/vendor/outcome
+	url = https://github.com/ned14/outcome
+	shallow = true
+	ignore = dirty

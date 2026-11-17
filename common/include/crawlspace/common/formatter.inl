@@ -31,3 +31,26 @@ struct std::formatter<boost::urls::url, char> : crawlspace::url_formatter<boost:
 	using url_formatter::parse;
 	using url_formatter::format;
 };
+
+template<>
+struct std::formatter<llfio_v2::file_io_error, char> {
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	constexpr context::iterator parse(context& ctx) {
+		return ctx.begin();
+	}
+
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	context::iterator format(
+			const llfio_v2::file_io_error& error,
+			context& ctx) const {
+
+		const auto& message = error.message();
+
+		std::ostringstream out{};
+		out << std::string_view(message.begin(), message.end());
+
+		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
+	}
+};

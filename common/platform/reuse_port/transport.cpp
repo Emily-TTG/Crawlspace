@@ -1,4 +1,4 @@
-#include <crawlspace/net/transport.hpp>
+#include <crawlspace/common/transport.hpp>
 
 #include <boost/asio/detail/socket_option.hpp>
 

@@ -5,14 +5,14 @@ if(NOT EMSCRIPTEN)
 	set_property(
 			DIRECTORY APPEND
 			PROPERTY CMAKE_CONFIGURE_DEPENDS
-			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/net/iana.inl.in)
+			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/common/iana.inl.in)
 
-	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net)
+	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common)
 	configure_iana(
 			"ae286e88894f2afe16c5b247387fad75"
 			"7683440c979217938050de564753d3f7"
-			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/net/iana.inl.in
-			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl)
+			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/common/iana.inl.in
+			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common/iana.inl)
 endif()
 
 add_library(common STATIC)
@@ -31,6 +31,7 @@ target_link_libraries(
 		Boost::container
 		Boost::function_types
 		Boost::fusion
+		Boost::iostreams
 		Boost::json
 		Boost::lockfree
 		Boost::mp11
@@ -50,6 +51,8 @@ target_link_libraries(
 		frozen::frozen
 		function2::function2
 		glm::glm
+		llfio::hl
+		quickcpplib::hl
 		sodium
 		magic_enum::magic_enum
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,mimalloc-static>
@@ -121,6 +124,7 @@ set(CRAWLSPACE_COMMON_WINDOWS ${CMAKE_CURRENT_LIST_DIR}/platform/windows)
 target_include_directories(
 		common PUBLIC
 		${CMAKE_CURRENT_LIST_DIR}/include
+		${CMAKE_CURRENT_LIST_DIR}/vendor/redirect
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include>)
 
 target_include_directories(
@@ -138,6 +142,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/config.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/data.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
@@ -152,12 +157,14 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.inl
 
-		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/transport.hpp>
-		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/net/web.hpp>)
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/common/filesystem.hpp>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/common/transport.hpp>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/common/web.hpp>)
 
 target_sources(
 		common PRIVATE
 		${CMAKE_CURRENT_LIST_DIR}/async.cpp
+		${CMAKE_CURRENT_LIST_DIR}/data.cpp
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
 		${CMAKE_CURRENT_LIST_DIR}/net.cpp
@@ -167,9 +174,10 @@ target_sources(
 
 		$<$<NOT:$<PLATFORM_ID:Windows>>:${CRAWLSPACE_COMMON_UNIX}/error.cpp>
 
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/filesystem.cpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/transport.cpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/web.cpp>
-		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/net/iana.inl>
+		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common/iana.inl>
 
 		$<$<PLATFORM_ID:Windows>:${CRAWLSPACE_COMMON_WINDOWS}/error.cpp>)
 

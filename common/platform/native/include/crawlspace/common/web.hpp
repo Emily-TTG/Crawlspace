@@ -65,26 +65,17 @@ namespace crawlspace {
 				const native_web_connection&) noexcept = delete;
 
 	private:
-		boost::asio::awaitable<boost::system::error_code>
-				block_until_connect();
+		awaitable_error block_until_connect();
 
 	public:
-		boost::asio::awaitable<boost::system::error_code> connect(
-				boost::urls::url_view,
-				bool = false);
+		awaitable_error connect(boost::urls::url_view, bool = false);
+		void dispatch_connect(boost::urls::url&&, bool = false);
 
-		void dispatch_connect(
-				boost::urls::url&&,
-				bool = false);
-
-		boost::asio::awaitable<boost::system::error_code> await_connect();
+		awaitable_error await_connect();
 
 		boost::asio::awaitable<get_result> get(
 				boost::urls::url,
 				fu2::unique_function<chunk_handler>);
-
-		// co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
-		// boost::asio::awaitable<boost::system::error_code> read();
 	};
 
 	using web_connection = native_web_connection;

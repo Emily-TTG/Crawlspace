@@ -1,6 +1,6 @@
-#include <crawlspace/net/web.hpp>
+#include <crawlspace/common/web.hpp>
 
-#include <crawlspace/net/transport.hpp>
+#include <crawlspace/common/transport.hpp>
 
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/error.hpp>
@@ -33,9 +33,7 @@ namespace crawlspace {
 
 	// TODO(Emily): Switch to using a connection future rather than a blocking
 	//              condition.
-	boost::asio::awaitable<boost::system::error_code>
-			native_web_connection::block_until_connect() {
-
+	awaitable_error native_web_connection::block_until_connect() {
 		while(!connect_result) {
 			co_await connect_block.async_wait(
 					boost::asio::as_tuple(boost::asio::use_awaitable));
@@ -50,8 +48,7 @@ namespace crawlspace {
 		co_return *connect_result;
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_web_connection::connect(
+	awaitable_error native_web_connection::connect(
 			const boost::urls::url_view url,
 			const bool allow_local_peer) {
 
@@ -108,9 +105,7 @@ namespace crawlspace {
 				}(shared_from_this(), std::move(url)));
 	}
 
-	boost::asio::awaitable<boost::system::error_code>
-			native_web_connection::await_connect() {
-
+	awaitable_error native_web_connection::await_connect() {
 		co_return co_await coroutine::spawn_awaitable(
 				strand,
 				block_until_connect());
@@ -168,7 +163,7 @@ namespace crawlspace {
 		// TODO(Emily): HTTP/1.1 pipelining would be nice here.
 		co_return coroutine::spawn_future(
 				strand,
-				[&] -> boost::asio::awaitable<boost::system::error_code> {
+				[&] -> awaitable_error {
 					boost::beast::http::response<
 							boost::beast::http::buffer_body> response{};
 

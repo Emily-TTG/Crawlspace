@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include <crawlspace/common/async.hpp>
 
 #include <boost/asio/completion_condition.hpp>
@@ -39,13 +38,12 @@ namespace crawlspace::net {
 
 	public:
 		[[nodiscard]]
-		boost::asio::awaitable<boost::system::error_code> read(
+		awaitable_error read(
 				boost::asio::basic_streambuf<>&,
 				decltype(boost::asio::transfer_exactly(0)));
 
 		[[nodiscard]]
-		boost::asio::awaitable<boost::system::error_code> write(
-				const boost::asio::const_buffer&);
+		awaitable_error write(const boost::asio::const_buffer&);
 
 		void close();
 
@@ -103,13 +101,12 @@ namespace crawlspace::net {
 		boost::asio::awaitable<read_result> read(std::span<std::byte>);
 
 		[[nodiscard]]
-		boost::asio::awaitable<boost::system::error_code> write(
+		awaitable_error write(
 				const boost::asio::const_buffer&,
 				const boost::asio::ip::udp::endpoint&);
 
 		[[nodiscard]]
-		boost::asio::awaitable<boost::system::error_code> write(
-				const boost::asio::const_buffer&);
+		awaitable_error write(const boost::asio::const_buffer&);
 
 		boost::system::error_code bind(
 				const boost::asio::ip::address&,
