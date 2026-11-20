@@ -1,4 +1,5 @@
 #include <crawlspace/common/data.hpp>
+#include <crawlspace/common/error.hpp>
 
 namespace crawlspace {
 	read_handle::read_handle() = default;
@@ -35,5 +36,26 @@ namespace crawlspace {
 
 	void data_source::register_filter(std::unique_ptr<data_filter>&& filter) {
 		filters.emplace_back(std::move(filter));
+	}
+
+	data_filter::read_result data_source::read(
+			boost::urls::url&& url,
+			fu2::unique_function<data_filter::stream_handler> handler,
+			// TODO(Emily): MIME comparison not currently offered sans web
+			//              backend.
+			const abnf2spirit::mime::parsed& mime,
+			const read_info& info) const {
+
+		for(const auto& filter : filters) {
+			if(!filter->match(url)) continue;
+
+			return filter->read(
+					std::move(url),
+					std::move(handler),
+					mime,
+					info);
+		}
+
+		return application_error(application_error_code::no_matching_filter);
 	}
 }

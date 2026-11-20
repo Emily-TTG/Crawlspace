@@ -4,22 +4,26 @@ namespace crawlspace {
 	enum class application_error_code {
 		success = 0,
 
-		// generic
+		/// generic
 		external_library_error,
 		not_implemented,
 		operation_cancelled,
 
-		// filesystem
+		/// filesystem
 		end_of_file,
+		// No data source filter accepted the URI, not necessarily that the
+		// URI did not resolve.
+		no_matching_filter,
 
-		// security
+		/// security
 		content_path_out_of_scope,
 
-		// web
+		/// web
 		url_origin_mismatch,
 		malformed_content_type,
+		malformed_url_path,
 
-		// client
+		/// client
 		bad_display_mode,
 		display_mapping_failed
 	};

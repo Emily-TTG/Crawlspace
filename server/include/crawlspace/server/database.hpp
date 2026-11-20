@@ -24,6 +24,8 @@ namespace crawlspace::server {
 			std::string password_hash;
 		};
 
+		// TODO(Emily): Having the limited scope has fallen out of code style
+		//              move this off to the main error set.
 		enum class query_result {
 			ok,
 			error,

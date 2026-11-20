@@ -131,6 +131,8 @@ namespace crawlspace::server {
 		return result;
 	}
 
+	// TODO(Emily): Database-level input sanitization (or possibly one level up
+	//              to avoid inconsistency between database backends).
 	boost::asio::awaitable<database::query_result> database::register_user(
 			const boost::uuids::uuid& uuid,
 			const std::string& username,

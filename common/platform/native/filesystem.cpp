@@ -25,7 +25,16 @@ namespace crawlspace {
 			const abnf2spirit::mime::parsed&,
 			const read_info& info) {
 
-		const auto path = std::filesystem::path(url.path());
+		// NOTE(Emily): According to https://stackoverflow.com/a/15193744
+		//              there isn't standard way to accept relative URIs so we
+		//              need to do a minor transformation.
+		const auto url_path = url.path();
+		if(!url_path.starts_with('/')) {
+			return application_error(
+					application_error_code::malformed_url_path);
+		}
+
+		const auto path = std::filesystem::path(url_path.substr(1));
 
 		// TODO(Emily): `read_strategy::whole` for `mapped_file_handle`.
 
@@ -42,7 +51,7 @@ namespace crawlspace {
 					logger,
 					"failed to open path '{}' for reading: {}",
 					path,
-					result.assume_error().message());
+					result.assume_error().message().c_str());
 
 			return application_error(
 					application_error_code::external_library_error);
@@ -53,6 +62,7 @@ namespace crawlspace {
 
 		// TODO(Emily): Use `BOOST_ASIO_HAS_FILE` if present. Still open with
 		//              llfio then just hand off the fd.
+		// TODO(Emily): Need to de-nest this a bit it's quite chunky.
 		coroutine::spawn_detached(
 				executor,
 				boost::asio::bind_cancellation_slot(
@@ -110,10 +120,13 @@ namespace crawlspace {
 							//              on it.
 							std::vector<std::byte> chunk(size);
 
-							const std::uint64_t position =
+							std::uint64_t position =
 									info.region ? (*info.region)[0] : 0;
 
 							while(true) {
+								// TODO(Emily): Multiple subsequent reads of 0
+								//              should error out to avoid
+								//              spinning reads over nothing.
 								const auto read = llfio_v2::read(
 										handle,
 										position,
@@ -121,7 +134,8 @@ namespace crawlspace {
 
 								// TODO(Emily): Report any non-cancellation
 								//              errors coming out of the
-								//              handler.
+								//              handler. Centralize for all
+								//              filters.
 
 								if(!read) {
 									// TODO(Emily): Translate applicable error
@@ -132,17 +146,24 @@ namespace crawlspace {
 									co_return;
 								}
 
+								position += read.assume_value();
+								chunk.resize(read.assume_value());
+
+								const bool end = read.assume_value() < size;
 								const auto call = co_await handler(
 										std::span(chunk),
-										read.assume_value() < size);
+										end);
 
-								if(call == application_error(
+								if(end || call == application_error(
 										application_error_code::end_of_file)) {
 
 									co_return;
 								}
 
+								// Vector will never shrink the internally
+								// allocated buffer across a `clear()`.
 								chunk.clear();
+								chunk.resize(size);
 
 								if(co_await coroutine::yield()) {
 									(void) co_await handler({}, application_error(application_error_code::operation_cancelled));

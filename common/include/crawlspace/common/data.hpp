@@ -22,6 +22,8 @@ namespace crawlspace {
 		// Prefer chunk-based read strategies where available.
 		chunked,
 
+		// TODO(Emily): Provide a `collect` adaptor that wraps a handler to
+		//              ensure it's a single full-read callback.
 		// Prefer reading the whole source. May not always be honored.
 		whole
 	};
@@ -115,5 +117,11 @@ namespace crawlspace {
 
 	public:
 		void register_filter(std::unique_ptr<data_filter>&&);
+
+		data_filter::read_result read(
+				boost::urls::url&&,
+				fu2::unique_function<data_filter::stream_handler>,
+				const abnf2spirit::mime::parsed&,
+				const read_info&) const;
 	};
 }

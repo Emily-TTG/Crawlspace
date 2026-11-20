@@ -86,6 +86,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			.io_pool = {}
 	};
 
+	// TODO(Emily): Should ensure the default SDL title storage is ready
+	//              ahead of filesystem operations.
 	// TODO(Emily): Move out to common state init once we have config loading.
 	if(const auto& path =
 			state.common.config.register_filesystem_data_source) {
@@ -103,6 +105,47 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 							state.io_pool.get_executor(),
 							std::move(result.assume_value())));
 		}
+	}
+
+	constexpr std::string_view path = "file:///cmake_install.cmake";
+	std::size_t accumulated = 0;
+	auto read_result = state.common.data.read(
+			boost::urls::url(path),
+			[logger, path, &accumulated](
+					const std::span<const std::byte> data,
+					const boost::outcome_v2::result<bool> end) ->
+					awaitable_error {
+
+				if(!end) {
+					co_return application_error(
+							application_error_code::success);
+				}
+
+				accumulated += data.size();
+				if(end.assume_value()) {
+					SPDLOG_LOGGER_INFO(
+							logger,
+							"got '{}' data bytes for file '{}'",
+							accumulated,
+							path);
+				}
+
+				co_return application_error(
+						application_error_code::success);
+			},
+			abnf2spirit::mime::parse("application/octet-stream").value(),
+			{
+					.chunk_ceiling = 0,
+					.strategy = read_strategy::chunked,
+					.region = std::nullopt
+			});
+
+	if(!read_result) {
+		SPDLOG_LOGGER_ERROR(
+				logger,
+				"read({}): {}",
+				path,
+				read_result.assume_error());
 	}
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
