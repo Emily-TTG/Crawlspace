@@ -14,6 +14,10 @@
 #include <OgreLogManager.h>
 #include <OgreGLPlugin.h>
 
+namespace crawlspace::server {
+	class server_world;
+}
+
 namespace crawlspace::client {
 	struct client_state {
 		common_state common;
@@ -40,5 +44,7 @@ namespace crawlspace::client {
 		dispatch dispatch;
 
 		boost::asio::thread_pool io_pool;
+
+		std::shared_ptr<server::server_world> local_world;
 	};
 }

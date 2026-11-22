@@ -12,6 +12,8 @@
 #include <crawlspace/common/filesystem.hpp>
 #include <crawlspace/common/log.hpp>
 
+#include <crawlspace/server/world.hpp>
+
 #include <boost/asio/thread_pool.hpp>
 
 #include <boost/uuid/uuid_io.hpp>
@@ -83,7 +85,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			.event_dispatch = {},
 			.dispatch = { logger },
 
-			.io_pool = {}
+			.io_pool = {},
+
+			.local_world = {}
 	};
 
 	// TODO(Emily): Should ensure the default SDL title storage is ready
@@ -107,46 +111,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 		}
 	}
 
-	constexpr std::string_view path = "file:///cmake_install.cmake";
-	std::size_t accumulated = 0;
-	auto read_result = state.common.data.read(
-			boost::urls::url(path),
-			[logger, path, &accumulated](
-					const std::span<const std::byte> data,
-					const boost::outcome_v2::result<bool> end) ->
-					awaitable_error {
-
-				if(!end) {
-					co_return application_error(
-							application_error_code::success);
-				}
-
-				accumulated += data.size();
-				if(end.assume_value()) {
-					SPDLOG_LOGGER_INFO(
-							logger,
-							"got '{}' data bytes for file '{}'",
-							accumulated,
-							path);
-				}
-
-				co_return application_error(
-						application_error_code::success);
-			},
-			abnf2spirit::mime::parse("application/octet-stream").value(),
-			{
-					.chunk_ceiling = 0,
-					.strategy = read_strategy::chunked,
-					.region = std::nullopt
-			});
-
-	if(!read_result) {
-		SPDLOG_LOGGER_ERROR(
-				logger,
-				"read({}): {}",
-				path,
-				read_result.assume_error());
-	}
+	state.local_world = std::make_shared<server::server_world>(
+			state.common,
+			state.io_pool,
+			"file:///world.json");
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);

@@ -267,7 +267,8 @@ namespace crawlspace::server {
 		}
 		// ReSharper disable once CppRedundantElseKeywordInsideCompoundStatement
 		else {
-			if(const auto result = state.world_location->post_location(world_key);
+			if(const auto result =
+					state.world_location->post_location(world_key);
 					!result) {
 
 				SPDLOG_LOGGER_ERROR(
@@ -293,7 +294,7 @@ namespace crawlspace::server {
 					world_key,
 					[&](auto& pair) {
 						pair.second = std::make_shared<server_world>(
-								state,
+								state.common,
 								reliable.get_executor(),
 								url.unsafe_value());
 

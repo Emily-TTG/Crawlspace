@@ -18,7 +18,7 @@ namespace crawlspace::server {
 
 	public:
 		server_world(
-				server_state&,
+				common_state&,
 				boost::asio::thread_pool&,
 				boost::urls::url_view);
 

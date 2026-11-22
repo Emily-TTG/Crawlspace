@@ -17,11 +17,11 @@ namespace crawlspace {
 
 namespace crawlspace::server {
 	server_world::server_world(
-			server_state& state,
+			common_state& state,
 			boost::asio::thread_pool& io_pool,
 			// ReSharper disable once CppPassValueParameterByConstReference
 			const boost::urls::url_view world_manifest) :
-			world(state.common, io_pool, world_manifest) {}
+			world(state, io_pool, world_manifest) {}
 
 	server_world::~server_world() = default;
 
