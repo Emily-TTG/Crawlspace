@@ -52,6 +52,7 @@ namespace abnf2spirit::mime {
 
 namespace crawlspace {
 	struct common_state;
+	class data_source;
 
 	struct world_asset { // NOLINT(*-pro-type-member-init)
 		std::optional<std::vector<std::byte>> buffer;
@@ -62,11 +63,6 @@ namespace crawlspace {
 	//              back the failure. Allow creator to audit memory impact of
 	//              asset set.
 	class world {
-	private:
-		using asset_stream_handler = awaitable(
-				world_asset&,
-				std::span<const std::byte>);
-
 	protected:
 		enum class stage {
 			loading,
@@ -77,50 +73,30 @@ namespace crawlspace {
 		std::shared_ptr<spdlog::logger> logger;
 		boost::asio::thread_pool& io_pool;
 
-		[[maybe_unused]]
 		common_state& state;
+
+		data_source& data;
 
 		[[maybe_unused]]
 		stage stage;
 
 		entt::registry registry;
 
-		std::shared_future<world_asset> world_manifest;
-
-		// TODO(Emily): Fixup future handling this is quite janky.
-		concurrent_flat_url_map<std::shared_future<world_asset>> assets;
-
 	public:
 		world(
 				common_state&,
 				boost::asio::thread_pool&,
-				boost::urls::url);
+				boost::urls::url&&,
+				data_source&);
 
 		~world();
 
+	public:
 		world(const world&) = delete;
 		world& operator=(const world&) noexcept = delete;
 
 		world(world&&) noexcept = delete;
 		world& operator=(world&&) noexcept = delete;
-
-	public:
-		// TODO(Emily): Future management is fixed these should return the
-		//              emplaced future via. a result.
-		void load_buffered_asset(boost::urls::url_view);
-
-		// TODO(Emily): URL copying down the chain from here to the web
-		//              connection is a bit overzealous.
-		void load_streamed_asset(
-				boost::urls::url,
-				fu2::unique_function<asset_stream_handler>);
-
-		[[nodiscard]]
-		std::optional<std::shared_future<world_asset>> get_asset(boost::urls::url_view);
-
-		const world_asset& get_world_manifest() const;
-
-		void discard_asset(boost::urls::url_view);
 
 	private:
 		[[nodiscard]]

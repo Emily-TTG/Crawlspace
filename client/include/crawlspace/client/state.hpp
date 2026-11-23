@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/client/config.hpp>
 #include <crawlspace/client/display.hpp>
 #include <crawlspace/client/event.hpp>
 #include <crawlspace/client/ogre.hpp>
@@ -18,6 +19,8 @@
 namespace crawlspace::client {
 	struct client_state {
 		common_state common;
+
+		client_config config;
 
 		std::shared_ptr<spdlog::logger> logger;
 
@@ -42,6 +45,7 @@ namespace crawlspace::client {
 
 		boost::asio::thread_pool io_pool;
 
+		data_source local_data;
 		std::shared_ptr<world> local_world;
 	};
 }

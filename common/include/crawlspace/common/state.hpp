@@ -22,8 +22,6 @@ namespace crawlspace {
 
 		boost::uuids::random_generator uuid_generator;
 
-		data_source data;
-
 		// TODO(Emily): When using a central proxy, this can collapse down to
 		//              a single connection.
 		// TODO(Emily): In the long run it would be nice to query each server

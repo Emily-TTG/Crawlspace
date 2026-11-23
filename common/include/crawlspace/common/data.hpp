@@ -124,4 +124,7 @@ namespace crawlspace {
 				const abnf2spirit::mime::parsed&,
 				const read_info&) const;
 	};
+
+	fu2::unique_function<data_filter::stream_handler> collect_handler(
+			fu2::unique_function<data_filter::stream_handler>);
 }

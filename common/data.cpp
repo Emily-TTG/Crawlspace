@@ -58,4 +58,25 @@ namespace crawlspace {
 
 		return application_error(application_error_code::no_matching_filter);
 	}
+
+	fu2::unique_function<data_filter::stream_handler> collect_handler(
+			fu2::unique_function<data_filter::stream_handler> inner) {
+
+		return [inner = std::move(inner),
+				collect = std::make_unique<std::vector<std::byte>>()](
+				const std::span<const std::byte> data,
+				const boost::outcome_v2::result<bool> result) mutable ->
+				awaitable_error {
+
+			if(!result) co_return co_await inner(data, result);
+
+			collect->insert_range(collect->end(), data);
+
+			if(result.assume_value()) {
+				co_return co_await inner(std::span(*collect), result);
+			}
+
+			co_return application_error(application_error_code::success);
+		};
+	}
 }

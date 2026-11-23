@@ -15,7 +15,7 @@ configure_file(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/server/schema.hpp.in
 		${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/server/schema.hpp @ONLY)
 
-add_library(server STATIC)
+add_executable(server)
 
 crawlspace_default_options(server)
 
@@ -56,6 +56,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/console.cpp
 		${CMAKE_CURRENT_LIST_DIR}/database.cpp
 		${CMAKE_CURRENT_LIST_DIR}/datagram.cpp
+		${CMAKE_CURRENT_LIST_DIR}/main.cpp
 		${CMAKE_CURRENT_LIST_DIR}/providers.cpp
 		${CMAKE_CURRENT_LIST_DIR}/server.cpp
 		${CMAKE_CURRENT_LIST_DIR}/world.cpp
@@ -63,12 +64,3 @@ target_sources(
 		$<$<NOT:$<PLATFORM_ID:Windows>>:${CRAWLSPACE_SERVER_UNIX}/console.cpp>
 
 		$<$<PLATFORM_ID:Windows>:${CRAWLSPACE_SERVER_WINDOWS}/console.cpp>)
-
-if(NOT EMSCRIPTEN)
-	add_executable(server-runtime)
-	target_sources(server-runtime PRIVATE ${CMAKE_CURRENT_LIST_DIR}/main.cpp)
-
-	crawlspace_default_options(server-runtime)
-
-	target_link_libraries(server-runtime PRIVATE server)
-endif()

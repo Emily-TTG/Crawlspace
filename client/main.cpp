@@ -11,8 +11,7 @@
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/filesystem.hpp>
 #include <crawlspace/common/log.hpp>
-
-#include <crawlspace/server/world.hpp>
+#include <crawlspace/common/world.hpp>
 
 #include <boost/asio/thread_pool.hpp>
 
@@ -58,13 +57,15 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			.common = {
 					.config = {
 							.allow_world_asset_from_local_peer = true,
-							.register_filesystem_data_source =
-									std::filesystem::canonical(".")
 					},
 					.generic_pool = tbb::task_arena(1),
 					.uuid_generator = {},
-					.data = {},
 					.web_connections = {}
+			},
+
+			.config = {
+					.register_filesystem_data_source =
+							std::filesystem::canonical(".")
 			},
 
 			.logger = logger,
@@ -87,15 +88,14 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 			.io_pool = {},
 
+			.local_data = {},
 			.local_world = {}
 	};
 
 	// TODO(Emily): Should ensure the default SDL title storage is ready
 	//              ahead of filesystem operations.
 	// TODO(Emily): Move out to common state init once we have config loading.
-	if(const auto& path =
-			state.common.config.register_filesystem_data_source) {
-
+	if(const auto& path = state.config.register_filesystem_data_source) {
 		if(auto result = llfio_v2::path(path.value()); !result) {
 			SPDLOG_LOGGER_ERROR(
 					logger,
@@ -103,7 +103,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 					result.assume_error().message());
 		}
 		else {
-			state.common.data.register_filter(
+			state.local_data.register_filter(
 					std::make_unique<filesystem_filter>(
 							logger,
 							state.io_pool.get_executor(),
@@ -111,10 +111,11 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 		}
 	}
 
-	state.local_world = std::make_shared<server::server_world>(
+	state.local_world = std::make_shared<world>(
 			state.common,
 			state.io_pool,
-			"file:///world.json");
+			boost::urls::url("file:///world.json"),
+			state.local_data);
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);

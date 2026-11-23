@@ -4,7 +4,7 @@ add_executable(client WIN32)
 
 crawlspace_default_options(client)
 
-target_link_libraries(client PRIVATE common server)
+target_link_libraries(client PRIVATE common)
 target_link_libraries(
 		client PRIVATE
 		OgreMain

@@ -122,6 +122,9 @@ function(crawlspace_default_options TARGET)
 endfunction()
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/common)
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/client)
+
+if(NOT EMSCRIPTEN)
+	add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/server)
+endif()
 
