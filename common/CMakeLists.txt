@@ -155,7 +155,6 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/state.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/url.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.hpp
-		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/world.inl
 
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/common/filesystem.hpp>
 		$<$<NOT:$<PLATFORM_ID:Emscripten>>:${CRAWLSPACE_COMMON_NATIVE}/include/crawlspace/common/transport.hpp>

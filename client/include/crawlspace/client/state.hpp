@@ -9,14 +9,11 @@
 
 #include <crawlspace/common/data.hpp>
 #include <crawlspace/common/state.hpp>
+#include <crawlspace/common/world.hpp>
 
 #include <OgreRoot.h>
 #include <OgreLogManager.h>
 #include <OgreGLPlugin.h>
-
-namespace crawlspace::server {
-	class server_world;
-}
 
 namespace crawlspace::client {
 	struct client_state {
@@ -45,6 +42,6 @@ namespace crawlspace::client {
 
 		boost::asio::thread_pool io_pool;
 
-		std::shared_ptr<server::server_world> local_world;
+		std::shared_ptr<world> local_world;
 	};
 }

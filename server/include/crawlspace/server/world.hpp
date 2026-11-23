@@ -13,7 +13,7 @@ namespace crawlspace::server {
 
 	struct server_state;
 
-	class server_world : public world<server_world> {
+	class server_world : public world {
 		std::vector<std::shared_ptr<server_session>> clients;
 
 	public:
@@ -33,11 +33,5 @@ namespace crawlspace::server {
 
 	public:
 		void add_pending_client(const std::shared_ptr<server_session>&);
-
-	private:
 	};
-}
-
-namespace crawlspace {
-	extern template class world<server::server_world>;
 }

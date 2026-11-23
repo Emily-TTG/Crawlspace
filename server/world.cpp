@@ -1,13 +1,4 @@
-#include <crawlspace/server/state.hpp>
 #include <crawlspace/server/world.hpp>
-
-#include <crawlspace/common/net.hpp>
-#include <crawlspace/common/web.hpp>
-#include <crawlspace/common/world.inl>
-
-namespace crawlspace {
-	template class world<server::server_world>;
-}
 
 /*
  * TODO(Emily): Have the server compute a hash of all referred assets and send
