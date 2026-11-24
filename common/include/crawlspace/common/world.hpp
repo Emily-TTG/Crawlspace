@@ -1,10 +1,10 @@
 #pragma once
 
 #include <crawlspace/common/async.hpp>
-#include <crawlspace/common/secure.hpp>
+#include <crawlspace/common/manifest.hpp>
 #include <crawlspace/common/url.hpp>
-
-#include <../../../platform/native/include/crawlspace/common/web.hpp>
+#include <crawlspace/common/secure.hpp>
+#include <crawlspace/common/web.hpp>
 
 namespace abnf2spirit::mime {
 	struct parsed;
@@ -73,7 +73,7 @@ namespace crawlspace {
 		std::shared_ptr<spdlog::logger> logger;
 		boost::asio::thread_pool& io_pool;
 
-		common_state& state;
+		manifest manifest;
 
 		data_source& data;
 
@@ -84,7 +84,8 @@ namespace crawlspace {
 
 	public:
 		world(
-				common_state&,
+				const std::shared_ptr<spdlog::logger>&,
+				boost::asio::thread_pool&,
 				boost::asio::thread_pool&,
 				boost::urls::url&&,
 				data_source&);
@@ -99,8 +100,10 @@ namespace crawlspace {
 		world& operator=(world&&) noexcept = delete;
 
 	private:
+		/*
 		[[nodiscard]]
 		boost::asio::awaitable<std::shared_ptr<web_connection>>
 				establish_connection(boost::urls::url_view);
+		*/
 	};
 }

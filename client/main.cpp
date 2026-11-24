@@ -112,7 +112,11 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	}
 
 	state.local_world = std::make_shared<world>(
-			state.common,
+			logger,
+			state.io_pool,
+			// TODO(Emily): These shouldn't share the same pool, don't
+			//              currently have a good way to put a work guard on
+			//              the asset pool without boxing it.
 			state.io_pool,
 			boost::urls::url("file:///world.json"),
 			state.local_data);

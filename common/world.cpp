@@ -4,33 +4,28 @@
 #include <crawlspace/common/state.hpp>
 #include <crawlspace/common/formatter.inl>
 
-#include "crawlspace/common/error.hpp"
-
 namespace crawlspace {
 	world::world(
-			common_state& state,
+			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			boost::urls::url&& manifest,
+			boost::asio::thread_pool& asset_pool,
+			boost::urls::url&& uri,
 			data_source& data) :
-			logger(std::make_shared<spdlog::logger>(manifest.buffer())),
+			logger(logger),
 			io_pool(io_pool),
-			state(state),
+			manifest(logger, asset_pool),
 			data(data),
 			stage(stage::loading) {
 
-		SPDLOG_LOGGER_INFO(logger, "initiating world load...");
+		SPDLOG_LOGGER_INFO(logger, "initiating world load for '{}'...", uri);
 
 		const auto result = data.read(
-				std::move(manifest),
-				collect_handler(
-						[](
-								std::span<const std::byte>,
-								boost::outcome_v2::result<bool>) ->
-								awaitable_error {
-
-							co_return application_error(
-									application_error_code::not_implemented);
-						}),
+				std::move(uri),
+				collect_handler(std::bind(
+						&manifest::parse_handler,
+						&manifest,
+						std::placeholders::_1,
+						std::placeholders::_2)),
 				// TODO(Emily): Would be nice to have constexpr or literal.
 				abnf2spirit::mime::parse("application/json").value(),
 				{
@@ -45,13 +40,16 @@ namespace crawlspace {
 			SPDLOG_LOGGER_ERROR(
 					logger,
 					"failed to dispatch read for world manifest: {}",
-					result.assume_error());
+					// TODO(Emily): Thought there was a native formatter for
+					//              error codes?
+					result.assume_error().to_string());
 		}
 	}
 
 	world::~world() = default;
 
 	// TODO(Emily): This logic can be outlined.
+	/*
 	boost::asio::awaitable<std::shared_ptr<web_connection>>
 			world::establish_connection(
 			// ReSharper disable once CppPassValueParameterByConstReference
@@ -84,4 +82,5 @@ namespace crawlspace {
 
 		co_return connection;
 	}
+	*/
 }

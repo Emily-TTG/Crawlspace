@@ -146,6 +146,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/formatter.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/manifest.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/pch.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/protocol.hpp
@@ -166,6 +167,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/data.cpp
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
+		${CMAKE_CURRENT_LIST_DIR}/manifest.cpp
 		${CMAKE_CURRENT_LIST_DIR}/net.cpp
 		${CMAKE_CURRENT_LIST_DIR}/protocol.cpp
 		${CMAKE_CURRENT_LIST_DIR}/url.cpp

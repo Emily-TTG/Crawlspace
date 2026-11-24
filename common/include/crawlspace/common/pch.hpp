@@ -62,5 +62,7 @@
 #define LLFIO_DISABLE_ABI_PERMUTATION
 #include <llfio/v2.0/llfio.hpp>
 
+#include <simdjson.h>
+
 using namespace std::string_view_literals;
 using namespace std::chrono_literals;

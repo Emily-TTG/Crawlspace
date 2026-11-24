@@ -7,6 +7,9 @@
  */
 
 namespace crawlspace::server {
+	// TODO(Emily): Apply per-world log name from
+	//              `std::make_shared<spdlog::logger>(uri.buffer())`.
+
 	server_world::server_world(
 			common_state& state,
 			boost::asio::thread_pool& io_pool,
