@@ -22,8 +22,6 @@ namespace crawlspace {
 		// Prefer chunk-based read strategies where available.
 		chunked,
 
-		// TODO(Emily): Provide a `collect` adaptor that wraps a handler to
-		//              ensure it's a single full-read callback.
 		// Prefer reading the whole source. May not always be honored.
 		whole
 	};

@@ -2,10 +2,24 @@
 
 #include <crawlspace/common/async.hpp>
 
+#include <boost/uuid/uuid.hpp>
+
 namespace crawlspace {
+	struct metadata {
+		std::string name;
+		std::string description;
+		boost::uuids::uuid owner;
+
+		struct {
+			bool reject_incomplete_load;
+		} config;
+	};
+
 	class manifest {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
+
+		metadata metadata;
 
 		// TODO(Emily): Review whether this should be a TBB arena instead that
 		//              posts out to the truly-uncancellable work on upload
@@ -37,5 +51,8 @@ namespace crawlspace {
 		awaitable_error parse_handler(
 				std::span<const std::byte>,
 				boost::outcome_v2::result<bool>);
+
+		[[nodiscard]]
+		const struct metadata& get_metadata() const noexcept;
 	};
 }

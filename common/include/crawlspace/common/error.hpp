@@ -15,6 +15,9 @@ namespace crawlspace {
 		// URI did not resolve.
 		no_matching_filter,
 
+		/// data
+		malformed_json_document,
+
 		/// security
 		content_path_out_of_scope,
 

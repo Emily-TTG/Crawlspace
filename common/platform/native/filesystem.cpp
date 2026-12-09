@@ -70,7 +70,12 @@ namespace crawlspace {
 						[result = std::move(result),
 								url = std::move(url),
 								handler = std::move(handler),
-								info] mutable -> awaitable {
+								signal,
+								info,
+								path,
+								this] mutable -> awaitable {
+
+							(void) signal;
 
 							auto& handle = result.assume_value();
 
@@ -78,10 +83,15 @@ namespace crawlspace {
 
 							// TODO(Emily): Alignment is only used if the
 							//              info struct requests a max size.
-							(void) stats.fill(
+							auto filled = stats.fill(
 									handle,
 									llfio_v2::statfs_t::want::iosize |
 											llfio_v2::statfs_t::want::bsize);
+
+							if(!filled) {
+								stats.f_iosize = ~UINT64_C(0);
+								stats.f_bsize = ~UINT64_C(0);
+							}
 
 #ifdef __linux__
 							// llfio maps `f_bsize` directly to its agnostic
@@ -142,6 +152,11 @@ namespace crawlspace {
 									//              classes (or wholesale
 									//              error categories for
 									//              llfio?).
+									SPDLOG_LOGGER_ERROR(
+											logger,
+											"read failed for '{}': {}",
+											path,
+											read.assume_error().message());
 									(void) co_await handler({}, application_error(application_error_code::external_library_error));
 									co_return;
 								}
