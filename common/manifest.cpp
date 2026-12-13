@@ -5,9 +5,7 @@
 
 #include <boost/uuid/uuid_io.hpp>
 
-#include <boost/url/url.hpp>
-
-#include <abnf2spirit/mime.hpp>
+#include <boost/bimap/bimap.hpp>
 
 namespace {
 	template<typename type>

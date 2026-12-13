@@ -2,17 +2,45 @@
 
 #include <crawlspace/common/async.hpp>
 
+#include <abnf2spirit/mime.hpp>
+
+#include <boost/url/url.hpp>
+
 #include <boost/uuid/uuid.hpp>
 
 namespace crawlspace {
-	struct metadata {
-		std::string name;
-		std::string description;
-		boost::uuids::uuid owner;
-
+	struct manifest_data {
 		struct {
-			bool reject_incomplete_load;
-		} config;
+			std::string name;
+			std::string description;
+			boost::uuids::uuid owner;
+
+			struct {
+				bool reject_incomplete_load;
+			} config;
+		} metadata;
+		// TODO(Emily): Can we use a Boost bimap here?
+		std::unordered_map<std::string, std::string> remap;
+
+		struct source_data {
+			enum class location_type {
+				remote
+			} location;
+			abnf2spirit::mime::parsed format;
+			boost::urls::url source;
+			// TODO(Emily): (Tagged) union of hash types for consistency and to
+			//              preserve the parse boundary.
+			std::string hash;
+			bool lazy;
+		};
+		std::unordered_map<std::string, source_data> sources;
+
+		struct actor {
+			enum class actor_kind {
+				static_geometry
+			} kind;
+		};
+		std::unordered_map<std::string, actor> scene;
 	};
 
 	class manifest {

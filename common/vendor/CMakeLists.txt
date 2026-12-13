@@ -6,6 +6,7 @@ set(
 		BOOST_INCLUDE_LIBRARIES
 		asio
 		beast
+		bimap
 		container
 		function_types
 		fusion
@@ -87,6 +88,7 @@ set(TBB_CONTROL_FLOW_GUARD ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/onetbb SYSTEM EXCLUDE_FROM_ALL)
 
 set(SIMDJSON_DISABLE_DEPRECATED_API ON)
+set(SIMDJSON_STATIC_REFLECTION_MODE ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/simdjson SYSTEM EXCLUDE_FROM_ALL)
 
 set(SPDLOG_ENABLE_PCH ON)

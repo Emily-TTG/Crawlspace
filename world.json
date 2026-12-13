@@ -33,7 +33,7 @@
 	},
 	"scene": {
 		"teapot": {
-			"class": "static-geometry",
+			"kind": "static-geometry",
 			"transform": {
 				"translation": [ 0.0, 0.0, 0.0 ],
 				"rotation": [ 0.0, 0.0, 0.0 ],
