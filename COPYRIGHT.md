@@ -1,5 +1,8 @@
 ## Copyright
 
+This is Crawlspace's platform policy for user content. For the source code
+licence, see [LICENSE.md](./LICENSE.md).
+
 This policy is to be made available to all users and prospective users of
 Crawlspace.
 
