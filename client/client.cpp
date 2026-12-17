@@ -101,19 +101,19 @@ namespace crawlspace::client {
 
 		co_await coroutine::spawn_awaitable(
 				strand,
-				[&]() -> awaitable {
+				[&] -> awaitable {
 					co_await begin_secure();
 					co_await send<
 							protocol::authorize, true, true>(
 							{
-									protocol::to_network_username(username),
-									{
-											static_cast<
-													protocol::freeform_extent>(
-													password.size())
+									.username = protocol::to_network_username(
+											username),
+									.password = {
+										static_cast<protocol::freeform_extent>(
+												password.size())
 									}
 							},
-							protocol::freeform_from_string(password));
+							freeform_from_string(password));
 				});
 
 		co_return;
@@ -140,7 +140,7 @@ namespace crawlspace::client {
 	awaitable client_session::send_message(const std::string_view message) {
 		co_await send<protocol::client_message>(
 				{ { static_cast<protocol::freeform_extent>(message.size()) } },
-				protocol::freeform_from_string(message));
+				freeform_from_string(message));
 	}
 
 	awaitable client_session::join_world(const boost::urls::url_view url) {
@@ -148,7 +148,7 @@ namespace crawlspace::client {
 				{ { static_cast<protocol::freeform_extent>(url.size()) } },
 				// TODO(Emily): Review general misuse of `url::data()` vs.
 				//              `url::buffer()`.
-				protocol::freeform_from_string(url.buffer()));
+				freeform_from_string(url.buffer()));
 	}
 
 	awaitable client_session::leave_world() {
@@ -218,7 +218,7 @@ namespace crawlspace::client {
 		SPDLOG_LOGGER_TRACE(
 				logger,
 				"fetching world data from '{}'...",
-				protocol::string_from_freeform(proxied_url));
+				string_from_freeform(proxied_url));
 
 		co_return;
 	}

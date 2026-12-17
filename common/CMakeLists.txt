@@ -9,7 +9,7 @@ if(NOT EMSCRIPTEN)
 
 	file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common)
 	configure_iana(
-			"ae286e88894f2afe16c5b247387fad75"
+			"7ff18d8002eca1d1282f90140b75d0ff"
 			"7683440c979217938050de564753d3f7"
 			${CMAKE_CURRENT_LIST_DIR}/platform/native/include/crawlspace/common/iana.inl.in
 			${CMAKE_CURRENT_BINARY_DIR}/include/crawlspace/common/iana.inl)

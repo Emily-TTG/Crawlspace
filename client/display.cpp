@@ -351,7 +351,7 @@ namespace crawlspace::client {
 						static_cast<void(Ogre::Root::*)(Ogre::RenderTarget*)>(
 								&Ogre::Root::destroyRenderTarget),
 						&root,
-						std::placeholders::_1)
+						_1)
 		};
 	}
 }

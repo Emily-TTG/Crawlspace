@@ -14,7 +14,12 @@ namespace crawlspace::protocol {
 	static constexpr std::size_t datagram_max_size = 2048;
 
 	using network_uuid = std::array<std::byte, sizeof(boost::uuids::uuid)>;
-	using network_entity = std::uint32_t;
+
+	// NOTE(Emily): PFR under GCC requires that packed field/member alignment
+	//              matches.  Plain `std::uint32_t` is 4 whereas packed structs
+	//              are 1.
+	struct [[gnu::packed]] network_entity { std::uint32_t id; };
+
 	using network_username = std::array<char, CRAWLSPACE_USERNAME_MAX>;
 
 	using freeform_extent = std::uint16_t;
@@ -25,6 +30,8 @@ namespace crawlspace::protocol {
 	// TODO(Emily): Migrate direct MP11 lists to in-struct type tags w/
 	//              reflection.
 	// TODO(Emily): Add designated initializers to all packet struct init.
+	// TODO(Emily): Since we have C++26 now (tentatively) we can eliminate a
+	//              lot of the MP11 jank... in favour of C++26 reflection jank.
 
 	enum class packet_type : std::uint16_t {
 		null,
@@ -101,7 +108,7 @@ namespace crawlspace::protocol {
 		network_uuid uuid;
 	};
 
-	enum class authorize_failure_reason {
+	enum class authorize_failure_reason : std::uint8_t {
 		invalid_credentials,
 		already_logged_in
 	};
@@ -129,7 +136,7 @@ namespace crawlspace::protocol {
 		freeform proxy_base_url;
 	};
 
-	enum class world_join_failure_reason {
+	enum class world_join_failure_reason : std::uint8_t {
 		no_world_file,
 		unreachable,
 		malformed,
@@ -164,7 +171,8 @@ namespace crawlspace::protocol {
 	};
 
 	template<packet_type type>
-	using packet_type_int = boost::mp11::mp_int<magic_enum::enum_underlying(type)>;
+	using packet_type_int =
+			boost::mp11::mp_int<magic_enum::enum_underlying(type)>;
 
 	template<packet_type type, typename data>
 	using packet_pair = boost::mp11::mp_list<packet_type_int<type>, data>;
@@ -299,7 +307,9 @@ namespace crawlspace::protocol {
 
 	[[nodiscard]]
 	network_username to_network_username(std::string_view);
+}
 
+namespace crawlspace {
 	[[nodiscard]]
 	std::string_view string_from_freeform(std::span<const std::byte>);
 

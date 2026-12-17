@@ -15,6 +15,8 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 cmake_policy(SET CMP0077 NEW)
 
+cmake_policy(SET CMP0210 NEW)
+
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/Diagnostics.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/Math.cmake)
 
@@ -87,7 +89,6 @@ function(crawlspace_default_options TARGET)
 
 	if(${_TARGET_TYPE} STREQUAL "EXECUTABLE")
 		install(TARGETS ${TARGET})
-
 	endif()
 
 	if(NOT CRAWLSPACE_SANITIZING)
@@ -100,7 +101,7 @@ function(crawlspace_default_options TARGET)
 	endif()
 
 	# TODO(Emily): Want project-scope (including linked static libs) LTO
-	#              enforcable in future.
+	#              enforceable in future.
 	if(${CRAWLSPACE_IPO_SUPPORTED})
 		set_target_properties(
 				${TARGET} PROPERTIES
@@ -110,7 +111,8 @@ function(crawlspace_default_options TARGET)
 
 	target_compile_options(
 			${TARGET} PRIVATE
-			"$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=.>")
+			"$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=.>"
+			"-Wno-attributes")
 
 	if(${CRAWLSPACE_TIME_TRACE})
 		target_compile_options(

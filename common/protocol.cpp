@@ -28,14 +28,16 @@ namespace crawlspace::protocol {
 
 		return result;
 	}
+}
 
+namespace crawlspace {
 	std::string_view string_from_freeform(
 			const std::span<const std::byte> freeform) {
 
 		return {
 			reinterpret_cast<const char*>(freeform.data()),
 			freeform.size()
-	};
+		};
 	}
 
 	std::span<const std::byte> freeform_from_string(

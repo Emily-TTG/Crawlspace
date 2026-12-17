@@ -1,8 +1,12 @@
 #pragma once
 
 #include <crawlspace/common/async.hpp>
+#include <crawlspace/common/data.hpp>
+#include <crawlspace/common/secure.hpp>
 
 #include <abnf2spirit/mime.hpp>
+
+#include <boost/bimap/bimap.hpp>
 
 #include <boost/url/url.hpp>
 
@@ -15,24 +19,47 @@ namespace crawlspace {
 			std::string description;
 			boost::uuids::uuid owner;
 
+			[[=simdjson::rename_all<simdjson::case_style::kebab_case>]]
 			struct {
 				bool reject_incomplete_load;
 			} config;
 		} metadata;
-		// TODO(Emily): Can we use a Boost bimap here?
-		std::unordered_map<std::string, std::string> remap;
+	};
+
+	struct manifest_data2 {
+		struct {
+			std::string name;
+			std::string description;
+			boost::uuids::uuid owner;
+
+			[[=simdjson::rename_all<simdjson::case_style::kebab_case>]]
+			struct {
+				bool reject_incomplete_load;
+			} config;
+		} metadata;
+		boost::bimaps::bimap<std::string, std::string> remap;
 
 		struct source_data {
 			enum class location_type {
 				remote
 			} location;
+
 			abnf2spirit::mime::parsed format;
 			boost::urls::url source;
-			// TODO(Emily): (Tagged) union of hash types for consistency and to
-			//              preserve the parse boundary.
-			std::string hash;
+
+			struct hash_data {
+				enum class hash_type {
+					blake3
+				} type;
+
+				union {
+					protocol::blake3_hash blake3;
+				};
+			} hash;
+
 			bool lazy;
 		};
+
 		std::unordered_map<std::string, source_data> sources;
 
 		struct actor {
@@ -40,47 +67,14 @@ namespace crawlspace {
 				static_geometry
 			} kind;
 		};
+
 		std::unordered_map<std::string, actor> scene;
 	};
 
-	class manifest {
-	private:
-		std::shared_ptr<spdlog::logger> logger;
+	using manifest_handler = awaitable(
+			const boost::outcome_v2::result<manifest_data>&);
 
-		metadata metadata;
-
-		// TODO(Emily): Review whether this should be a TBB arena instead that
-		//              posts out to the truly-uncancellable work on upload
-		//              threads etc.
-		boost::asio::thread_pool& asset_pool;
-
-		simdjson::ondemand::parser parser;
-		simdjson::padded_string json;
-		simdjson::ondemand::document document;
-
-	public:
-		manifest(
-				const std::shared_ptr<spdlog::logger>&,
-				boost::asio::thread_pool&);
-
-		~manifest();
-
-	public:
-		manifest(const manifest&) = delete;
-		manifest& operator=(const manifest&) noexcept = delete;
-
-		manifest(manifest&&) = delete;
-		manifest& operator=(manifest&&) noexcept = delete;
-
-	private:
-		awaitable iterate();
-
-	public:
-		awaitable_error parse_handler(
-				std::span<const std::byte>,
-				boost::outcome_v2::result<bool>);
-
-		[[nodiscard]]
-		const struct metadata& get_metadata() const noexcept;
-	};
+	fu2::unique_function<data_filter::stream_handler> manifest_parser(
+			boost::asio::thread_pool&,
+			fu2::unique_function<manifest_handler>);
 }

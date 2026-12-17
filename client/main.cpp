@@ -70,7 +70,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 			.logger = logger,
 
-			.display = { logger, "Crawlspace" },
+			.window = { logger, "Crawlspace" },
 
 			.log_listener = { logger },
 			.log_manager = {},
@@ -83,8 +83,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			.system_interface = {},
 			.rml = {},
 
-			.event_dispatch = {},
-			.dispatch = { logger },
+			.event_context = {},
+			.event_dispatch = { logger },
 
 			.io_pool = {},
 
@@ -130,7 +130,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			std::bind(
 					&Ogre::Root::destroySceneManager,
 					state.ogre.get(),
-					std::placeholders::_1));
+					_1));
 
 	state.gl_plugin.install();
 
@@ -166,7 +166,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	std::string enumerated = "\n";
 
-	for(const auto& target : state.display.get_targets()) {
+	for(const auto& target : state.window.get_targets()) {
 		enumerated += std::format(
 				"{}{}:\n",
 				target.name,
@@ -186,7 +186,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			"available display devices: {}",
 			enumerated.empty() ? "<no display modes>" : enumerated);
 
-	if(auto mapped = state.display.map_mode(mode, type); !mapped) {
+	if(auto mapped = state.window.map_mode(mode, type); !mapped) {
 		client::telegraph_error(
 				logger,
 				std::format(
@@ -219,7 +219,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	}
 
 	state.ogre->initialise();
-	state.render_window = state.display.attach(*state.ogre);
+	state.render_window = state.window.attach(*state.ogre);
 	if(!state.render_window) {
 		client::telegraph_error(
 				logger,
@@ -254,7 +254,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 
 	state.rml = Rml::CreateContext(
 			"Crawlspace",
-			std::bit_cast<Rml::Vector2i>(state.display.get_dimension()),
+			std::bit_cast<Rml::Vector2i>(state.window.get_dimension()),
 			state.render_interface.get(),
 			nullptr /* TODO(Emily): `TextInputHandler`. */);
 
@@ -325,7 +325,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
 	// Need to kick the `io_context` awake since it's not handling any
 	// "real" event traffic.
-	if(state.event_dispatch.stopped()) state.event_dispatch.restart();
+	if(state.event_context.stopped()) state.event_context.restart();
 
 	// TODO(Emily): Completely arbitrary -- should probably the remainder of
 	//              the framerate after graphics dispatch, minus a bit of
@@ -335,14 +335,14 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 	//              Should we just drain by `while(run_one())`?
 	//              `SDL_HINT_MAIN_CALLBACK_RATE` also gives us a capping
 	//              mechanism.
-	state.event_dispatch.run_for(4ms);
+	state.event_context.run_for(4ms);
 
 	// TODO(Emily): This probably needs a distinct sync rate from the input
 	//              polling to match the display's selected mode.
 	state.ogre->getRenderSystem()->_setRenderTarget(state.render_window.get());
 	state.ogre->renderOneFrame();
 
-	return state.dispatch.should_close() ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
+	return state.event_dispatch.should_close() ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
 }
 
 // ReSharper disable once CppParameterMayBeConstPtrOrRef
@@ -352,8 +352,8 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
 	auto& state = *static_cast<client::client_state*>(appstate);
 
 	coroutine::spawn_detached(
-			state.event_dispatch,
-			state.dispatch.handle(*event));
+			state.event_context,
+			state.event_dispatch.handle(*event));
 
 	return SDL_APP_CONTINUE;
 }

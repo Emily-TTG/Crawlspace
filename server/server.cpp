@@ -176,7 +176,7 @@ namespace crawlspace::server {
 			const protocol::client_message&,
 			const std::span<const std::byte> text) {
 
-		SPDLOG_LOGGER_INFO(logger, "{}", protocol::string_from_freeform(text));
+		SPDLOG_LOGGER_INFO(logger, "{}", string_from_freeform(text));
 		co_return;
 	}
 
@@ -184,7 +184,7 @@ namespace crawlspace::server {
 			const protocol::request_world_join&,
 			const std::span<const std::byte> url_data) {
 
-		const auto url_string = protocol::string_from_freeform(url_data);
+		const auto url_string = string_from_freeform(url_data);
 
 		const boost::system::result<boost::urls::url> url =
 				boost::urls::parse_uri(url_string);

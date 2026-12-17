@@ -187,7 +187,7 @@ namespace crawlspace::client::rml {
 	}
 
 	void render_interface::postRenderQueues() {
-		renderable.update_texel_adjust(state);
+		target.update_texel_adjust(state);
 
 		state.rml->Update();
 		state.rml->Render();
@@ -273,13 +273,13 @@ namespace crawlspace::client::rml {
 			const Rml::Vector2f translation,
 			const Rml::TextureHandle texture) {
 
-		renderable.set_data(*reinterpret_cast<render_data*>(handle));
+		target.set_data(*reinterpret_cast<render_data*>(handle));
 
 		const auto it = textures.find(texture);
-		renderable.set_texture(it != textures.end() ? it->second : nullptr);
+		target.set_texture(it != textures.end() ? it->second : nullptr);
 
-		renderable.set_translation(std::bit_cast<glm::vec2>(translation));
-		renderable.compute_transform();
+		target.set_translation(std::bit_cast<glm::vec2>(translation));
+		target.compute_transform();
 
 		state.ogre->getRenderSystem()->setScissorTest(
 				scissor_enabled,
@@ -291,8 +291,8 @@ namespace crawlspace::client::rml {
 				});
 
 		state.scene_manager->_injectRenderWithPass(
-				renderable.get_pass(),
-				&renderable,
+				target.get_pass(),
+				&target,
 				false,
 				false);
 	}
@@ -355,8 +355,6 @@ namespace crawlspace::client::rml {
 	}
 
 	void render_interface::SetTransform(const Rml::Matrix4f* matrix) {
-		glm::mat4 glm_matrix{};
-		std::memcpy(&glm_matrix, matrix->data(), sizeof(glm::mat4));
-		renderable.set_transform(glm_matrix);
+		target.set_transform(*reinterpret_cast<const glm::mat4*>(matrix));
 	}
 }

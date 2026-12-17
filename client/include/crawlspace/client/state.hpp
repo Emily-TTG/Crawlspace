@@ -24,7 +24,7 @@ namespace crawlspace::client {
 
 		std::shared_ptr<spdlog::logger> logger;
 
-		display display;
+		display window;
 
 		ogre::log_listener log_listener;
 		Ogre::LogManager log_manager;
@@ -40,8 +40,8 @@ namespace crawlspace::client {
 		//              rendering.
 		Rml::Context* rml;
 
-		boost::asio::io_context event_dispatch;
-		dispatch dispatch;
+		boost::asio::io_context event_context;
+		dispatch event_dispatch;
 
 		boost::asio::thread_pool io_pool;
 

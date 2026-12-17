@@ -87,7 +87,7 @@ namespace crawlspace::client::rml {
 
 		client_state& state;
 
-		renderable renderable;
+		renderable target;
 
 		boost::unordered::unordered_flat_map<
 				Rml::TextureHandle,

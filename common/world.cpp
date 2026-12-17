@@ -13,7 +13,6 @@ namespace crawlspace {
 			data_source& data) :
 			logger(logger),
 			io_pool(io_pool),
-			manifest(logger, asset_pool),
 			data(data),
 			stage(stage::loading) {
 
@@ -22,10 +21,11 @@ namespace crawlspace {
 		const auto result = data.read(
 				std::move(uri),
 				collect_handler(std::bind(
-						&manifest::parse_handler,
-						&manifest,
-						std::placeholders::_1,
-						std::placeholders::_2)),
+						manifest_parser(
+								asset_pool,
+								std::bind(&world::manifest_ready, this, _1)),
+						_1,
+						_2)),
 				// TODO(Emily): Would be nice to have constexpr or literal.
 				abnf2spirit::mime::parse("application/json").value(),
 				{
@@ -48,6 +48,18 @@ namespace crawlspace {
 
 	world::~world() = default;
 
+	awaitable world::manifest_ready(
+			const boost::outcome_v2::result<manifest_data>& data) {
+
+		if(!data) {
+			// TODO(Emily): Notify failed load.
+			co_return;
+		}
+
+		manifest = data.assume_value();
+
+		co_return;
+	}
 	// TODO(Emily): This logic can be outlined.
 	/*
 	boost::asio::awaitable<std::shared_ptr<web_connection>>

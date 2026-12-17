@@ -1,9 +1,5 @@
 #pragma once
 
-#if defined(__GNUC__) && !defined(__clang__)
-# error "GCC is not currently supported"
-#endif
-
 // TODO(Emily): Review whether all included here actually benefits from
 //              being in the PCH.
 
@@ -66,3 +62,4 @@
 
 using namespace std::string_view_literals;
 using namespace std::chrono_literals;
+using namespace std::placeholders;

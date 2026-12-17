@@ -73,7 +73,7 @@ namespace crawlspace {
 		std::shared_ptr<spdlog::logger> logger;
 		boost::asio::thread_pool& io_pool;
 
-		manifest manifest;
+		manifest_data manifest;
 
 		data_source& data;
 
@@ -100,6 +100,8 @@ namespace crawlspace {
 		world& operator=(world&&) noexcept = delete;
 
 	private:
+		awaitable manifest_ready(
+				const boost::outcome_v2::result<manifest_data>&);
 		/*
 		[[nodiscard]]
 		boost::asio::awaitable<std::shared_ptr<web_connection>>

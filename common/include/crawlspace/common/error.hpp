@@ -17,6 +17,7 @@ namespace crawlspace {
 
 		/// data
 		malformed_json_document,
+		incomplete_read,
 
 		/// security
 		content_path_out_of_scope,
