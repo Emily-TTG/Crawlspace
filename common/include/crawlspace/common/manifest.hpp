@@ -1,74 +1,99 @@
 #pragma once
 
 #include <crawlspace/common/async.hpp>
+#include <crawlspace/common/component.hpp>
 #include <crawlspace/common/data.hpp>
 #include <crawlspace/common/secure.hpp>
 
 #include <abnf2spirit/mime.hpp>
 
-#include <boost/bimap/bimap.hpp>
-
-#include <boost/url/url.hpp>
-
-#include <boost/uuid/uuid.hpp>
-
 namespace crawlspace {
 	struct manifest_data {
 		struct {
 			std::string name;
-			std::string description;
-			boost::uuids::uuid owner;
+			std::string description{};
 
-			[[=simdjson::rename_all<simdjson::case_style::kebab_case>]]
-			struct {
-				bool reject_incomplete_load;
+			[[=simdjson::default_value]]
+			boost::uuids::uuid owner{};
+
+			struct [[=simdjson::rename_all<simdjson::case_style::kebab_case>]] {
+				[[=simdjson::default_value]]
+				bool reject_incomplete_load{ false };
 			} config;
 		} metadata;
-	};
 
-	struct manifest_data2 {
-		struct {
-			std::string name;
-			std::string description;
-			boost::uuids::uuid owner;
-
-			[[=simdjson::rename_all<simdjson::case_style::kebab_case>]]
-			struct {
-				bool reject_incomplete_load;
-			} config;
-		} metadata;
-		boost::bimaps::bimap<std::string, std::string> remap;
+		[[=simdjson::default_value]]
+		boost::unordered::unordered_flat_map<std::string, std::string> remap{};
 
 		struct source_data {
+			[[=simdjson::default_value]]
 			enum class location_type {
 				remote
-			} location;
+			} location{ location_type::remote };
 
-			abnf2spirit::mime::parsed format;
+			[[=simdjson::default_value]]
+			abnf2spirit::mime::parsed format{};
+
 			boost::urls::url source;
 
+			[[=simdjson::default_value]]
 			struct hash_data {
 				enum class hash_type {
+					none,
 					blake3
-				} type;
+				} type{ hash_type::none };
 
 				union {
+					std::nullptr_t none{};
 					protocol::blake3_hash blake3;
 				};
-			} hash;
+			} hash{};
 
-			bool lazy;
+			[[=simdjson::default_value]]
+			bool lazy{ true };
 		};
 
-		std::unordered_map<std::string, source_data> sources;
+		boost::unordered::unordered_flat_map<std::string, source_data> sources;
 
 		struct actor {
-			enum class actor_kind {
+			struct actor_source {
+				enum class source_type {
+					asset,
+					surrogate
+				} type;
+
+				std::string path;
+			} source;
+
+			enum class [[=simdjson::rename_all<simdjson::case_style::kebab_case>]] actor_kind {
+				compound,
+				interactable,
 				static_geometry
 			} kind;
+
+			[[=simdjson::default_value]]
+			component::transform<glm::vec3> transform{};
+
+			struct signal_data {
+				std::string signal;
+				std::string target;
+
+				struct parameter {
+					enum class parameter_type {
+						string
+					} type;
+
+					std::string value;
+				};
+
+				std::vector<parameter> parameters;
+			};
+
+			[[=simdjson::default_value]]
+			boost::unordered::unordered_flat_map<std::string, signal_data> signals{};
 		};
 
-		std::unordered_map<std::string, actor> scene;
+		boost::unordered::unordered_flat_map<std::string, actor> scene;
 	};
 
 	using manifest_handler = awaitable(

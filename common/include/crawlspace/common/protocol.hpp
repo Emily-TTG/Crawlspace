@@ -5,8 +5,6 @@
 
 #include <boost/asio/ip/basic_endpoint.hpp>
 
-#include <boost/uuid/uuid.hpp>
-
 namespace crawlspace::protocol {
 	static constexpr boost::asio::ip::port_type port = 2424;
 
@@ -160,9 +158,8 @@ namespace crawlspace::protocol {
 
 	struct [[gnu::packed]] add_player_entity {
 		network_entity entity;
-		component::transform<network_vec3> transform;
+		component::transform<network_vec3, true> transform;
 		network_uuid uuid;
-		freeform avatar_url;
 	};
 
 	struct [[gnu::packed]] update_entity_translation {

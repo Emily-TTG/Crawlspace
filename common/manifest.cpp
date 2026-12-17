@@ -1,9 +1,75 @@
 #include <crawlspace/common/async.inl>
 #include <crawlspace/common/error.hpp>
+#include <crawlspace/common/json.inl>
 #include <crawlspace/common/manifest.hpp>
 #include <crawlspace/common/protocol.hpp>
 
-#include <boost/uuid/uuid_io.hpp>
+#include <boost/algorithm/hex.hpp>
+
+namespace crawlspace {
+	using hash_data = manifest_data::source_data::hash_data;
+	using actor_source = manifest_data::actor::actor_source;
+}
+
+namespace simdjson {
+	template<typename value_type>
+	auto tag_invoke(
+			deserialize_tag,
+			value_type& in,
+			crawlspace::hash_data& out) {
+
+		std::string_view string{};
+		if(auto error = in.get_string().get(string)) return error;
+
+		const auto it = std::ranges::find(string, ':');
+		const std::string_view data(it + 1, string.end());
+
+		if(const std::string_view type(string.begin(), it); type == "none") {
+			out.type = crawlspace::hash_data::hash_type::none;
+			out.none = {};
+		}
+		else if(type == "blake3") {
+			out.type = crawlspace::hash_data::hash_type::blake3;
+			out.blake3 = {};
+
+			boost::algorithm::unhex(
+					data,
+					reinterpret_cast<std::uint8_t*>(out.blake3.data()));
+		}
+		else {
+			return INCORRECT_TYPE;
+		}
+
+		return SUCCESS;
+	}
+
+	template<typename value_type>
+	auto tag_invoke(
+			deserialize_tag,
+			value_type& in,
+			crawlspace::actor_source& out) {
+
+		std::string_view string{};
+		if(auto error = in.get_string().get(string)) return error;
+
+		const auto it = std::ranges::find(string, ':');
+		const std::string_view data(it + 1, string.end());
+
+		if(const std::string_view type(string.begin(), it); type == "asset") {
+			out.type = crawlspace::actor_source::source_type::asset;
+			out.path = data;
+		}
+		else if(type == "surrogate") {
+			out.type = crawlspace::actor_source::source_type::surrogate;
+			out.path = data;
+		}
+		else {
+			return INCORRECT_TYPE;
+		}
+
+		return SUCCESS;
+	}
+}
 
 namespace crawlspace {
 	// TODO(Emily): World load time (CPU not network) should be capped.
@@ -50,8 +116,24 @@ namespace crawlspace {
 						std::move(it.value_unsafe());
 
 				manifest_data manifest{};
-				if(document.get(manifest) != simdjson::error_code::SUCCESS) {
+				if([[maybe_unused]] auto error = document.get(manifest)) {
+					/*
 					// TODO(Emily): Nicer general JSON error code conversion.
+					// TODO(Emily): If the document parse completed (i.e. no
+					//              current location) then a missing field or
+					//              other logical operation has likely failed.
+					if(const char* line{};
+							!document.current_location().get(line)) {
+
+						const char* end = json.data() + json.length();
+						// TODO(Emily): Report to handler?
+						const std::string_view snippet(
+								// TODO(Emily): Scan backward for '\n' as well.
+								line,
+								std::find(line, end, '\n'));
+					}
+					*/
+
 					co_await handler(application_error(
 							application_error_code::malformed_json_document));
 

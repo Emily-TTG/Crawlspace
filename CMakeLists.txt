@@ -84,6 +84,7 @@ set(
 		CMAKE_MSVC_RUNTIME_LIBRARY
 		"MultiThreaded$<$<CONFIG:${CRAWLSPACE_DEBUG_CONFIGS}>:Debug>")
 
+# TODO(Emily): Set `-march=x86-64-v3` or whatever is appropriate here.
 function(crawlspace_default_options TARGET)
 	get_target_property(_TARGET_TYPE ${TARGET} TYPE)
 

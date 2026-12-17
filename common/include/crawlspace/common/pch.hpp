@@ -43,12 +43,18 @@
 
 #include <boost/pfr/functions_for.hpp>
 
+#include <boost/url/url.hpp>
+
+#include <boost/uuid/uuid.hpp>
+
 #include <entt/entt.hpp>
 
 #include <frozen/string.h>
 #include <frozen/unordered_map.h>
 
 #include <function2/function2.hpp>
+
+#include <glm/vec3.hpp>
 
 #include <magic_enum/magic_enum.hpp>
 

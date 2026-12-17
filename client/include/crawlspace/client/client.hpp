@@ -7,8 +7,6 @@
 
 #include <boost/asio/awaitable.hpp>
 
-#include <boost/url/url.hpp>
-
 namespace crawlspace::client {
 	using transport_pair = std::pair<
 			net::reliable_transport,

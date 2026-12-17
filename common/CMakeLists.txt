@@ -26,6 +26,7 @@ target_precompile_headers(
 
 target_link_libraries(
 		common PUBLIC
+		Boost::algorithm
 		Boost::asio
 		Boost::beast
 		Boost::container
@@ -145,6 +146,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/data.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/formatter.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/json.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/manifest.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/net.hpp

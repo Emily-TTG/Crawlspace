@@ -4,6 +4,7 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/abnf2spirit EXCLUDE_FROM_ALL)
 
 set(
 		BOOST_INCLUDE_LIBRARIES
+		algorithm
 		asio
 		beast
 		bimap
