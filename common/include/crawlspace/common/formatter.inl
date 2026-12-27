@@ -1,5 +1,7 @@
 #pragma once
 
+#include <abnf2spirit/mime.hpp>
+
 namespace crawlspace {
 	template<typename type>
 	struct url_formatter {
@@ -50,6 +52,30 @@ struct std::formatter<llfio_v2::file_io_error, char> {
 
 		std::ostringstream out{};
 		out << std::string_view(message.begin(), message.end());
+
+		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
+	}
+};
+
+template<>
+struct std::formatter<abnf2spirit::mime::parsed, char> {
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	constexpr context::iterator parse(context& ctx) {
+		return ctx.begin();
+	}
+
+	template<class context>
+	// ReSharper disable once CppMemberFunctionMayBeStatic
+	context::iterator format(
+			const abnf2spirit::mime::parsed& parsed,
+			context& ctx) const {
+
+		std::ostringstream out{};
+		out << parsed.type;
+		for(const auto& parameter : parsed.parameters) {
+			out << "; " << parameter.first << "=\"" << parameter.second << '"';
+		}
 
 		return std::ranges::copy(std::move(out).str(), ctx.out()).out;
 	}

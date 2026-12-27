@@ -86,9 +86,9 @@ namespace crawlspace {
 				boost::asio::thread_pool&,
 				transport&&);
 
-	public:
 		~session();
 
+	public:
 		session(const session&) = delete;
 		session& operator=(const session&) noexcept = delete;
 

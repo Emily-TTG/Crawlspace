@@ -1,3 +1,4 @@
+#include <crawlspace/client/asset.hpp>
 #include <crawlspace/client/client.hpp>
 #include <crawlspace/client/display.hpp>
 #include <crawlspace/client/event.inl>
@@ -119,7 +120,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			//              the asset pool without boxing it.
 			state.io_pool,
 			boost::urls::url("file:///world.json"),
-			state.local_data);
+			state.local_data,
+			std::make_unique<client::client_asset_registry>(logger));
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);

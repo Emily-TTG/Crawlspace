@@ -1,5 +1,6 @@
 #pragma once
 
+#include <crawlspace/common/asset.hpp>
 #include <crawlspace/common/async.hpp>
 #include <crawlspace/common/manifest.hpp>
 #include <crawlspace/common/url.hpp>
@@ -54,11 +55,6 @@ namespace crawlspace {
 	struct common_state;
 	class data_source;
 
-	struct world_asset { // NOLINT(*-pro-type-member-init)
-		std::optional<std::vector<std::byte>> buffer;
-		protocol::blake3_hash hash;
-	};
-
 	// TODO(Emily): Give world a sanctioned memory cap, gracefully OOM and hand
 	//              back the failure. Allow creator to audit memory impact of
 	//              asset set.
@@ -80,7 +76,8 @@ namespace crawlspace {
 		[[maybe_unused]]
 		stage stage;
 
-		entt::registry registry;
+		entt::registry scene;
+		std::unique_ptr<asset_registry> asset;
 
 	public:
 		world(
@@ -88,7 +85,8 @@ namespace crawlspace {
 				boost::asio::thread_pool&,
 				boost::asio::thread_pool&,
 				boost::urls::url&&,
-				data_source&);
+				data_source&,
+				std::unique_ptr<asset_registry>&&);
 
 		~world();
 

@@ -10,11 +10,13 @@ namespace crawlspace {
 			boost::asio::thread_pool& io_pool,
 			boost::asio::thread_pool& asset_pool,
 			boost::urls::url&& uri,
-			data_source& data) :
+			data_source& data,
+			std::unique_ptr<asset_registry>&& asset) :
 			logger(logger),
 			io_pool(io_pool),
 			data(data),
-			stage(stage::loading) {
+			stage(stage::loading),
+			asset(std::move(asset)) {
 
 		SPDLOG_LOGGER_INFO(logger, "initiating world load for '{}'...", uri);
 
@@ -49,14 +51,59 @@ namespace crawlspace {
 	world::~world() = default;
 
 	awaitable world::manifest_ready(
-			const boost::outcome_v2::result<manifest_data>& data) {
+			const boost::outcome_v2::result<manifest_data>& parsed) {
 
-		if(!data) {
+		if(!parsed) {
 			// TODO(Emily): Notify failed load.
 			co_return;
 		}
 
-		manifest = data.assume_value();
+		manifest = parsed.assume_value();
+
+		// TODO(Emily): Collect load errors for reporting. Should the world
+		//              logger just be connected to an additional sink for
+		//              user display?
+		bool incomplete = false;
+		for(auto& value : manifest.sources | std::views::values) {
+			auto handler = asset->get_handler(value.format);
+			if(!handler) {
+				SPDLOG_LOGGER_WARN(
+						logger,
+						"unable to resolve handler for '{}' ({})",
+						value.source,
+						value.format);
+
+				incomplete = true;
+				continue;
+			}
+
+			const auto result = data.read(
+					std::move(value.source),
+					std::move(handler.assume_value().handler),
+					value.format,
+					handler.assume_value().info);
+
+			if(!result) {
+				SPDLOG_LOGGER_WARN(
+						logger,
+						"unable to resolve handler for '{}' ({})",
+						value.source,
+						value.format);
+
+				incomplete = true;
+				continue;
+			}
+		}
+
+		if(incomplete && manifest.metadata.config.reject_incomplete_load) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"load was incomplete and world does not allow incomplete "
+					"execution ('reject-incomplete-load: true')");
+
+			// TODO(Emily): Notify failed load.
+			co_return;
+		}
 
 		co_return;
 	}

@@ -9,15 +9,16 @@ namespace crawlspace {
 		not_implemented,
 		operation_cancelled,
 
-		/// filesystem
+		/// data
 		end_of_file,
 		// No data source filter accepted the URI, not necessarily that the
 		// URI did not resolve.
 		no_matching_filter,
-
-		/// data
 		malformed_json_document,
 		incomplete_read,
+
+		// asset
+		unhandled_mime_type,
 
 		/// security
 		content_path_out_of_scope,

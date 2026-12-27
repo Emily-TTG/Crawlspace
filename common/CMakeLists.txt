@@ -139,6 +139,7 @@ target_compile_definitions(
 
 target_sources(
 		common PUBLIC
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/asset.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/async.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/component.hpp
@@ -165,6 +166,7 @@ target_sources(
 
 target_sources(
 		common PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/asset.cpp
 		${CMAKE_CURRENT_LIST_DIR}/async.cpp
 		${CMAKE_CURRENT_LIST_DIR}/data.cpp
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp

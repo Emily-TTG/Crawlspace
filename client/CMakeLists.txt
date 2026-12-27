@@ -24,6 +24,7 @@ target_include_directories(
 
 target_sources(
 		client PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/asset.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/client.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/display.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/event.hpp
@@ -36,6 +37,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/rml/render.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/client/rml/system.hpp
 
+		${CMAKE_CURRENT_LIST_DIR}/asset.cpp
 		${CMAKE_CURRENT_LIST_DIR}/client.cpp
 		${CMAKE_CURRENT_LIST_DIR}/display.cpp
 		${CMAKE_CURRENT_LIST_DIR}/event.cpp
