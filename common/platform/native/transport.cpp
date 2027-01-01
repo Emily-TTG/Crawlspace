@@ -1,4 +1,5 @@
 #include <crawlspace/common/iana.inl>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/transport.hpp>
 
 #include <boost/asio/read.hpp>
@@ -60,11 +61,11 @@ namespace crawlspace::net {
 		boost::system::error_code error{};
 
 		if(socket.shutdown(boost::asio::socket_base::shutdown_both, error)) {
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 
 		if(socket.close(error)) {
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 	}
 
@@ -171,11 +172,11 @@ namespace crawlspace::net {
 
 		// TODO(Emily): Spurious shutdown error here?
 		if(socket.shutdown(boost::asio::socket_base::shutdown_both, error)) {
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 
 		if(socket.close(error)) {
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 	}
 

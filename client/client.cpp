@@ -1,6 +1,7 @@
 #include <crawlspace/client/client.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/session.inl>
 
 namespace crawlspace {
@@ -35,7 +36,7 @@ namespace crawlspace::client {
 		if(const auto error = unreliable.bind(
 				boost::asio::ip::address_v4::any(), 0)) {
 
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 			co_return;
 		}
 
@@ -62,7 +63,7 @@ namespace crawlspace::client {
 			if(error) {
 				if(error == boost::asio::error::operation_aborted) co_return;
 
-				SPDLOG_LOGGER_ERROR(logger, error.message());
+				SPDLOG_LOGGER_ERROR(logger, "{}", error);
 				continue;
 			}
 
@@ -80,7 +81,7 @@ namespace crawlspace::client {
 		if(const auto error = co_await unreliable.write(
 				boost::asio::const_buffer(buffer.data(), buffer.size()))) {
 
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 	}
 
@@ -171,7 +172,7 @@ namespace crawlspace::client {
 		SPDLOG_LOGGER_INFO(
 				logger,
 				"got authorized as '{}'",
-				boost::uuids::to_string(uuid));
+				uuid);
 
 		co_await start();
 

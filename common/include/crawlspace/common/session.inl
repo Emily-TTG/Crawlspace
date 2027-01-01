@@ -1,6 +1,7 @@
 #pragma once
 
 #include <crawlspace/common/async.hpp>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/session.hpp>
 
 #include <boost/asio/read.hpp>
@@ -452,7 +453,7 @@ namespace crawlspace {
 		const auto error = co_await reliable.write(
 				boost::asio::const_buffer(data.data(), data.size()));
 
-		if(error) SPDLOG_LOGGER_ERROR(logger, error.message());
+		if(error) SPDLOG_LOGGER_ERROR(logger, "{}", error);
 	}
 
 	template<typename child, typename transport>

@@ -1,4 +1,5 @@
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/world.hpp>
 #include <crawlspace/common/net.hpp>
 #include <crawlspace/common/state.hpp>
@@ -78,7 +79,7 @@ namespace crawlspace {
 			SPDLOG_LOGGER_ERROR(
 					logger,
 					"failed to dispatch read for world manifest: {}",
-					result.assume_error().message());
+					result.assume_error());
 
 			co_return result.assume_error();
 		}

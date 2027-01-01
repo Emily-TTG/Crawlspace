@@ -1,7 +1,5 @@
 #include <crawlspace/client/sdl.hpp>
 
-#include <crawlspace/client/sdl/enum.hpp>
-
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_messagebox.h>
 

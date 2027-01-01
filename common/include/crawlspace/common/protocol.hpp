@@ -60,16 +60,7 @@ namespace crawlspace::protocol {
 
 		max
 	};
-}
 
-template<>
-struct magic_enum::customize::enum_range<crawlspace::protocol::packet_type> {
-	static constexpr int min = 0;
-	static constexpr int max =
-			enum_underlying(crawlspace::protocol::packet_type::max);
-};
-
-namespace crawlspace::protocol {
 	struct [[gnu::packed]] freeform {
 		freeform_extent length;
 		/* char data[]; */

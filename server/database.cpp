@@ -204,7 +204,7 @@ namespace crawlspace::server {
 		SPDLOG_LOGGER_INFO(
 				logger,
 				"deleted user '{}'",
-				boost::uuids::to_string(uuid));
+				uuid);
 
 		co_return query_result::ok;
 	}

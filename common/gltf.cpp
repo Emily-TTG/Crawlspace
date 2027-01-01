@@ -82,7 +82,7 @@ namespace crawlspace {
 					application_error_code::external_library_error);
 		}
 
-		return application_error(application_error_code::success);
+		return boost::outcome_v2::success();
 	}
 
 	tinygltf3::Model& gltf::get() const {

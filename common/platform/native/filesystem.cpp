@@ -51,7 +51,7 @@ namespace crawlspace {
 					logger,
 					"failed to open path '{}' for reading: {}",
 					path,
-					result.assume_error().message().c_str());
+					result.assume_error());
 
 			return application_error(
 					application_error_code::external_library_error);
@@ -156,7 +156,7 @@ namespace crawlspace {
 											logger,
 											"read failed for '{}': {}",
 											path,
-											read.assume_error().message());
+											read.assume_error());
 									(void) co_await handler({}, application_error(application_error_code::external_library_error));
 									co_return;
 								}

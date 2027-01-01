@@ -2,6 +2,7 @@
 #include <crawlspace/server/server.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
 
 #include <boost/asio/bind_allocator.hpp>
 #include <boost/asio/recycling_allocator.hpp>
@@ -83,7 +84,7 @@ namespace crawlspace::server {
 			if(error == boost::asio::error::operation_aborted) co_return;
 
 			if(error) {
-				SPDLOG_LOGGER_ERROR(logger, error.message());
+				SPDLOG_LOGGER_ERROR(logger, "{}", error);
 				continue;
 			}
 
@@ -145,7 +146,7 @@ namespace crawlspace::server {
 								buffer.size()),
 						endpoint))) {
 
-			SPDLOG_LOGGER_ERROR(logger, error.message());
+			SPDLOG_LOGGER_ERROR(logger, "{}", error);
 		}
 	}
 

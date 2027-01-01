@@ -3,6 +3,7 @@
 #include <crawlspace/server/server.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/log.hpp>
 #include <crawlspace/common/net.hpp>
 #include <crawlspace/common/session.inl>
@@ -117,7 +118,7 @@ namespace crawlspace::server {
 				logger,
 				"authorized client '{}' as '{}' (username '{}')",
 				reliable.get_remote_endpoint().address().to_string(),
-				boost::uuids::to_string(uuid),
+				uuid,
 				username);
 
 		co_await send<protocol::authorize_response>({
@@ -129,7 +130,7 @@ namespace crawlspace::server {
 		logger = std::make_shared<spdlog::logger>(std::format(
 				"session({}{{{}}})",
 				username,
-				boost::uuids::to_string(uuid)));
+				uuid));
 
 		apply_logger_defaults(logger, state.logger);
 	}
@@ -155,7 +156,7 @@ namespace crawlspace::server {
 				logger,
 				"authorized guest client '{}' as '{}'",
 				reliable.get_remote_endpoint().address().to_string(),
-				boost::uuids::to_string(uuid));
+				uuid);
 
 		co_await send<protocol::authorize_response>({
 				protocol::to_network_uuid(uuid)
@@ -166,7 +167,7 @@ namespace crawlspace::server {
 
 		logger = std::make_shared<spdlog::logger>(std::format(
 				"session(\\[guest]{{{}}})",
-				boost::uuids::to_string(uuid)));
+				uuid));
 
 		apply_logger_defaults(logger, state.logger);
 	}
@@ -194,7 +195,7 @@ namespace crawlspace::server {
 					logger,
 					"malformed world url '{}': {}",
 					url_string,
-					url.error().to_string());
+					url.error());
 
 			co_await send<protocol::request_world_join_failure>({
 					protocol::world_join_failure_reason::malformed
@@ -242,7 +243,7 @@ namespace crawlspace::server {
 					logger,
 					"failed to locate live world instance for '{}': {}",
 					url.unsafe_value().buffer(),
-					location.assume_error().to_string());
+					location.assume_error());
 
 			co_await send<protocol::request_world_join_failure>({
 					protocol::world_join_failure_reason::internal_server_error
@@ -275,7 +276,7 @@ namespace crawlspace::server {
 						logger,
 						"failed to post ownership of world '{}': {}",
 						world_key.buffer(),
-						result.assume_error().to_string());
+						result.assume_error());
 
 				// TODO(Emily): Get a more descriptive error here -- we may
 				//              have raced with another server and just need to
@@ -313,7 +314,7 @@ namespace crawlspace::server {
 				});
 
 		const auto result = co_await world->load(
-				world_key,
+				url.unsafe_value(),
 				[&](const protocol::blake3_hash& hash) -> awaitable {
 					world->add_pending_client(shared_from_this());
 
@@ -341,7 +342,7 @@ namespace crawlspace::server {
 					logger,
 					"failed to load world '{}': {}",
 					world_key.buffer(),
-					result.message());
+					result);
 
 			co_await send<protocol::request_world_join_failure>({
 					protocol::world_join_failure_reason::internal_server_error
@@ -413,7 +414,7 @@ namespace crawlspace::server {
 						SPDLOG_LOGGER_ERROR(
 								server_logger,
 								"failed connection: {}",
-								error.message());
+								error);
 					}
 					else {
 						const auto session = std::make_shared<server_session>(
@@ -449,7 +450,7 @@ namespace crawlspace::server {
 			SPDLOG_LOGGER_ERROR(
 					server_logger,
 					"unable to gracefully close acceptor: {}",
-					error.message());
+					error);
 		}
 
 		listener.close();

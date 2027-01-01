@@ -1,7 +1,5 @@
 cmake_minimum_required(VERSION 4.4)
 
-# TODO(Emily): Tracy still grabs CPM stuff on fresh config.
-
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(EMSCRIPTEN)
@@ -14,6 +12,9 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 cmake_policy(SET CMP0077 NEW)
+
+set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
+cmake_policy(SET CMP0126 NEW)
 
 cmake_policy(SET CMP0210 NEW)
 

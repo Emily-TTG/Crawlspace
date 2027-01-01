@@ -10,6 +10,7 @@ set(
 		bimap
 		container
 		function_types
+		functional
 		fusion
 		iostreams
 		json
@@ -19,6 +20,7 @@ set(
 		pfr
 		poly_collection
 		preprocessor
+		static_assert
 		type_index
 		unordered
 		url
@@ -89,7 +91,7 @@ set(TBB_CONTROL_FLOW_GUARD ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/onetbb SYSTEM EXCLUDE_FROM_ALL)
 
 set(SIMDJSON_DISABLE_DEPRECATED_API ON)
-set(SIMDJSON_STATIC_REFLECTION ON)
+set(SIMDJSON_STATIC_REFLECTION_MODE ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/simdjson SYSTEM EXCLUDE_FROM_ALL)
 
 set(SPDLOG_ENABLE_PCH ON)
@@ -97,11 +99,10 @@ set(SPDLOG_USE_STD_FORMAT ON)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spdlog SYSTEM EXCLUDE_FROM_ALL)
 
 # TODO(Emily): Watch `spirit_x4` for Boost top level project merge.
-set(BOOST_SUPERPROJECT_VERSION 1.91.0)
+set(BOOST_SUPERPROJECT_VERSION 1.93.0)
 set(BUILD_TESTING OFF)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spirit_x4 SYSTEM EXCLUDE_FROM_ALL)
 
-# TODO(Emily): Could it be worth us rolling our own simdjson-based parser?
 add_library(tinygltf STATIC)
 set_target_properties(tinygltf PROPERTIES C_STANDARD 11)
 target_include_directories(tinygltf PUBLIC ${CMAKE_CURRENT_LIST_DIR}/tinygltf)

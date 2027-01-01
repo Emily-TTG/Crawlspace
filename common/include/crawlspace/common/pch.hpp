@@ -32,6 +32,16 @@
 #include <cstddef>
 #include <cstring>
 
+// NOTE(Emily): Boost's `error_code` formatter prints `category:value` rather
+//              than the message. Only suppress that one.
+//              This must come before any other Boost include.
+#include <boost/config.hpp>
+#ifndef BOOST_NO_CXX20_HDR_FORMAT
+# define BOOST_NO_CXX20_HDR_FORMAT
+# include <boost/system/error_code.hpp>
+# undef BOOST_NO_CXX20_HDR_FORMAT
+#endif
+
 #include <boost/container/stable_vector.hpp>
 
 #include <boost/unordered/concurrent_flat_map.hpp>

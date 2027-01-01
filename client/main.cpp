@@ -10,7 +10,9 @@
 #include <crawlspace/client/rml/render.hpp>
 
 #include <crawlspace/common/async.inl>
+#include <crawlspace/common/error.hpp>
 #include <crawlspace/common/filesystem.hpp>
+#include <crawlspace/common/formatter.inl>
 #include <crawlspace/common/log.hpp>
 #include <crawlspace/common/world.hpp>
 
@@ -102,7 +104,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 			SPDLOG_LOGGER_ERROR(
 					logger,
 					"failed to register filesystem data filter: {}",
-					result.assume_error().message());
+					result.assume_error());
 		}
 		else {
 			state.local_data.register_filter(
@@ -294,7 +296,7 @@ R"(
 		SPDLOG_LOGGER_ERROR(
 				logger,
 				"failed to load local world: {}",
-				world_result.message());
+				world_result);
 
 		return SDL_APP_FAILURE;
 	}
