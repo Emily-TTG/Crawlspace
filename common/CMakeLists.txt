@@ -59,7 +59,8 @@ target_link_libraries(
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,mimalloc-static>
 		$<LINK_LIBRARY:WHOLE_ARCHIVE,TBB::tbb>
 		simdjson::simdjson
-		spdlog::spdlog)
+		spdlog::spdlog
+		tinygltf)
 
 find_package(Git REQUIRED)
 
@@ -147,6 +148,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/data.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/error.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/formatter.inl
+		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/gltf.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/json.inl
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/log.hpp
 		${CMAKE_CURRENT_LIST_DIR}/include/crawlspace/common/manifest.hpp
@@ -170,6 +172,7 @@ target_sources(
 		${CMAKE_CURRENT_LIST_DIR}/async.cpp
 		${CMAKE_CURRENT_LIST_DIR}/data.cpp
 		${CMAKE_CURRENT_LIST_DIR}/error.cpp
+		${CMAKE_CURRENT_LIST_DIR}/gltf.cpp
 		${CMAKE_CURRENT_LIST_DIR}/log.cpp
 		${CMAKE_CURRENT_LIST_DIR}/manifest.cpp
 		${CMAKE_CURRENT_LIST_DIR}/net.cpp

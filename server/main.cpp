@@ -62,22 +62,20 @@ int main() {
 	constexpr auto pattern =
 			R"(\[%Y-%m-%d %H:%M:%S.%e] \[%n] \[%l] \[%@] %!: %v)";
 
-	const auto generic_thread_count = std::max<int>(
-			hardware_concurrency - io_threads,
-			1);
+	const auto pool_thread_count =
+			std::max<int>(hardware_concurrency - io_threads, 1) / 2;
 
 	server::server_state state{
 			.common = {
 					.config = {
-							.allow_world_asset_from_local_peer = true,
-							.register_filesystem_data_source = std::nullopt
+							.allow_world_asset_from_local_peer = true
 					},
-					.generic_pool = tbb::task_arena(generic_thread_count),
+					.generic_pool = tbb::task_arena(pool_thread_count),
+					.asset_pool = tbb::task_arena(pool_thread_count),
 					.uuid_generator = {},
-					.data = {},
 					.web_connections = {}
 			},
-			.logger_config = {
+			.logger = {
 					.sinks = sinks,
 					.pattern = pattern
 			},
@@ -92,7 +90,7 @@ int main() {
 					server::null_world_location_provider>()
 	};
 
-	state.database = std::make_unique<server::database>(
+	state.database = std::make_unique<server::server_database>(
 			io_pool,
 			state,
 			"crawlspace.db");

@@ -67,25 +67,28 @@ namespace crawlspace {
 
 	protected:
 		std::shared_ptr<spdlog::logger> logger;
+
 		boost::asio::thread_pool& io_pool;
+		tbb::task_arena& asset_pool;
 
 		manifest_data manifest;
+		protocol::blake3_hash hash;
 
 		data_source& data;
 
 		[[maybe_unused]]
 		stage stage;
 
-		entt::registry scene;
+		std::shared_ptr<entt::registry> scene;
 		std::unique_ptr<asset_registry> asset;
 
 	public:
 		world(
 				const std::shared_ptr<spdlog::logger>&,
 				boost::asio::thread_pool&,
-				boost::asio::thread_pool&,
-				boost::urls::url&&,
+				tbb::task_arena&,
 				data_source&,
+				std::shared_ptr<entt::registry>&&,
 				std::unique_ptr<asset_registry>&&);
 
 		~world();
@@ -96,6 +99,12 @@ namespace crawlspace {
 
 		world(world&&) noexcept = delete;
 		world& operator=(world&&) noexcept = delete;
+
+	public:
+		awaitable_error load(
+				boost::urls::url,
+				std::optional<fu2::unique_function<collect_hash>>&& =
+						std::nullopt);
 
 	private:
 		awaitable manifest_ready(

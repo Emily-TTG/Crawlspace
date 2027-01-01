@@ -169,6 +169,7 @@ namespace crawlspace::net {
 	void native_unreliable_transport::close() {
 		boost::system::error_code error{};
 
+		// TODO(Emily): Spurious shutdown error here?
 		if(socket.shutdown(boost::asio::socket_base::shutdown_both, error)) {
 			SPDLOG_LOGGER_ERROR(logger, error.message());
 		}

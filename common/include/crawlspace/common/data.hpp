@@ -1,6 +1,7 @@
 #pragma once
 
 #include <crawlspace/common/async.hpp>
+#include <crawlspace/common/secure.hpp>
 
 #include <boost/asio/awaitable.hpp>
 
@@ -9,6 +10,7 @@
 namespace abnf2spirit::mime {
 	struct parsed;
 }
+
 
 namespace crawlspace {
 	using file_span = std::array<std::size_t, 2>;
@@ -123,6 +125,17 @@ namespace crawlspace {
 				const read_info&) const;
 	};
 
-	fu2::unique_function<data_filter::stream_handler> collect_handler(
-			fu2::unique_function<data_filter::stream_handler>);
+	using collect_result = boost::outcome_v2::result<
+			std::optional<protocol::blake3_hash>>;
+
+	using collect_function = awaitable_error(
+			std::span<const std::byte>,
+			collect_result);
+
+	using collect_hash = awaitable(const protocol::blake3_hash&);
+
+	fu2::unique_function<data_filter::stream_handler> collect(
+			fu2::unique_function<collect_function>,
+			std::optional<fu2::unique_function<collect_hash>>&& =
+					std::nullopt);
 }

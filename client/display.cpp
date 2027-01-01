@@ -347,11 +347,9 @@ namespace crawlspace::client {
 						get_dimension().y,
 						selected_type == map_type::exclusive,
 						&parameters),
-				std::bind(
-						static_cast<void(Ogre::Root::*)(Ogre::RenderTarget*)>(
-								&Ogre::Root::destroyRenderTarget),
-						&root,
-						_1)
+				[&root](Ogre::RenderTarget* const pointer) {
+					root.destroyRenderTarget(pointer);
+				}
 		};
 	}
 }

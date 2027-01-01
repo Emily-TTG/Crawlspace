@@ -5,8 +5,15 @@
 namespace crawlspace::client {
 	class client_asset_registry : public asset_registry {
 	public:
-		// ReSharper disable once CppNonExplicitConvertingConstructor
-		client_asset_registry(const std::shared_ptr<spdlog::logger>&);
+		client_asset_registry(
+				const std::shared_ptr<spdlog::logger>&,
+				const std::shared_ptr<entt::registry>& scene);
+
 		~client_asset_registry() override;
+
+	public:
+		handler_result get_handler(
+				boost::urls::url_view,
+				const abnf2spirit::mime::parsed&) override;
 	};
 }

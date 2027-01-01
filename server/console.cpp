@@ -10,10 +10,10 @@
 #include <boost/asio/post.hpp>
 
 #include <isocline.h>
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include <isocline/src/completions.h>
-#pragma clang diagnostic pop
+#pragma GCC diagnostic pop
 
 namespace crawlspace::server {
 	void console::adapt_completer(
@@ -41,10 +41,10 @@ namespace crawlspace::server {
 			class server& server) :
 			logger(std::make_shared<spdlog::logger>("console")),
 			io_pool(io_pool),
-			server(server),
+			owner(server),
 			state(state) {
 
-		apply_logger_defaults(logger, state.logger_config);
+		apply_logger_defaults(logger, state.logger);
 
 		last_processed.store(true, std::memory_order_release);
 		should_quit.store(false, std::memory_order_release);
@@ -53,7 +53,7 @@ namespace crawlspace::server {
 	console::~console() {
 		should_quit.store(true, std::memory_order_release);
 		stop();
-		if(thread.joinable()) thread.detach();
+		if(thread.joinable()) thread.join();
 	}
 
 	bool console::prompt() const {
@@ -62,7 +62,7 @@ namespace crawlspace::server {
 	}
 
 	void console::start() {
-		thread = std::jthread(std::bind(&console::read, this));
+		thread = std::jthread(&console::read, this);
 	}
 
 	void console::read() {
@@ -88,7 +88,7 @@ namespace crawlspace::server {
 									true,
 									std::memory_order_acq_rel)) {
 
-								server.shutdown();
+								owner.shutdown();
 							}
 						});
 
@@ -131,17 +131,17 @@ namespace crawlspace::server {
 				if(!prompt()) goto done;
 			}
 
+			std::optional<std::string> secure = std::nullopt;
 			if(secure_argument) {
 				SPDLOG_LOGGER_INFO(logger, secure_argument.value());
 
-				const auto result = get_secure_input();
-				if(!result) goto done;
+				secure = get_secure_input();
+				if(!secure) goto done;
 
-				command.emplace_back(result.value());
+				command.emplace_back(secure.value());
 			}
 
-			std::bind(handler, this, std::placeholders::_1)(
-					std::span(command).subspan(1));
+			std::invoke(handler, this, std::span(command).subspan(1));
 		}
 		else if(!command.front().empty()) {
 			SPDLOG_LOGGER_ERROR(logger, "invalid command '{}'", line);
@@ -195,7 +195,7 @@ done:
 		if(!verify_arguments({ "quit" }, arguments)) return;
 
 		should_quit.store(true, std::memory_order_release);
-		server.shutdown();
+		owner.shutdown();
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeConst

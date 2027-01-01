@@ -135,3 +135,6 @@
 	url = https://github.com/ned14/outcome
 	shallow = true
 	ignore = dirty
+[submodule "common/vendor/tinygltf"]
+	path = common/vendor/tinygltf
+	url = https://github.com/syoyo/tinygltf

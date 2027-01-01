@@ -17,7 +17,7 @@ namespace SQLite {
 namespace crawlspace::server {
 	struct server_state;
 
-	class database {
+	class server_database {
 	public:
 		struct user_lookup {
 			boost::uuids::uuid user_id;
@@ -45,18 +45,18 @@ namespace crawlspace::server {
 		std::unique_ptr<SQLite::Statement> delete_user_statement;
 
 	public:
-		database(
+		server_database(
 				boost::asio::thread_pool&,
 				server_state&,
 				const std::filesystem::path&);
 
-		~database();
+		~server_database();
 
-		database(const database&) = delete;
-		database& operator=(const database&) noexcept = delete;
+		server_database(const server_database&) = delete;
+		server_database& operator=(const server_database&) noexcept = delete;
 
-		database(database&&) noexcept = delete;
-		database& operator=(database&&) noexcept = delete;
+		server_database(server_database&&) noexcept = delete;
+		server_database& operator=(server_database&&) noexcept = delete;
 
 	private:
 		query_result consume_sql_exception( // NOLINT(*-use-nodiscard)

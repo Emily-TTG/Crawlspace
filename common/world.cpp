@@ -4,30 +4,66 @@
 #include <crawlspace/common/state.hpp>
 #include <crawlspace/common/formatter.inl>
 
+#include <boost/asio/as_tuple.hpp>
+
 namespace crawlspace {
 	world::world(
 			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
-			boost::asio::thread_pool& asset_pool,
-			boost::urls::url&& uri,
+			tbb::task_arena& asset_pool,
 			data_source& data,
+			std::shared_ptr<entt::registry>&& scene,
 			std::unique_ptr<asset_registry>&& asset) :
 			logger(logger),
 			io_pool(io_pool),
+			asset_pool(asset_pool),
+			hash{},
 			data(data),
 			stage(stage::loading),
-			asset(std::move(asset)) {
+			scene(std::move(scene)),
+			asset(std::move(asset)) {}
 
+	world::~world() = default;
+
+	awaitable_error world::load(
+			boost::urls::url uri,
+			std::optional<fu2::unique_function<collect_hash>>&& hash) {
+
+		// TODO(Emily): Could be kind of fun to support just directly loading
+		//              up a remote glTF as a world. Also maybe integrated
+		//              support for old/dead formats if we support ingest
+		//              such as old VRML (Digital Space Traveller flavour
+		//              as well) and Worlds.com.
 		SPDLOG_LOGGER_INFO(logger, "initiating world load for '{}'...", uri);
+
+		// TODO(Emily): Work out how to nicely pull fragments like `completion`
+		//              +`close_guard` out of line. We should replace a lot of
+		//              petty completion usage with channels.
+		const auto completion = std::make_shared<completion_channel>(
+				co_await boost::asio::this_coro::executor,
+				1);
+
+		auto close_guard = std::shared_ptr<void>(
+				nullptr,
+				[completion](auto) { completion->close(); });
+
+		auto parse = [
+				parser = manifest_parser(
+						asset_pool,
+						std::bind_front<&world::manifest_ready>(this)),
+				completion,
+				close_guard = std::move(close_guard)](
+				const std::span<const std::byte> bytes,
+				const collect_result collected) mutable -> awaitable_error {
+
+			const auto error = co_await parser(bytes, collected);
+			completion->try_send(error);
+			co_return error;
+		};
 
 		const auto result = data.read(
 				std::move(uri),
-				collect_handler(std::bind(
-						manifest_parser(
-								asset_pool,
-								std::bind(&world::manifest_ready, this, _1)),
-						_1,
-						_2)),
+				collect(std::move(parse), std::move(hash)),
 				// TODO(Emily): Would be nice to have constexpr or literal.
 				abnf2spirit::mime::parse("application/json").value(),
 				{
@@ -42,13 +78,16 @@ namespace crawlspace {
 			SPDLOG_LOGGER_ERROR(
 					logger,
 					"failed to dispatch read for world manifest: {}",
-					// TODO(Emily): Thought there was a native formatter for
-					//              error codes?
-					result.assume_error().to_string());
-		}
-	}
+					result.assume_error().message());
 
-	world::~world() = default;
+			co_return result.assume_error();
+		}
+
+		const auto [ error ] = co_await completion->async_receive(
+				boost::asio::as_tuple(boost::asio::use_awaitable));
+
+		co_return error;
+	}
 
 	awaitable world::manifest_ready(
 			const boost::outcome_v2::result<manifest_data>& parsed) {
@@ -61,11 +100,16 @@ namespace crawlspace {
 		manifest = parsed.assume_value();
 
 		// TODO(Emily): Collect load errors for reporting. Should the world
-		//              logger just be connected to an additional sink for
-		//              user display?
+		//              logger just be connected to an additional sink for user
+		//              display?
+		// TODO(Emily): Failures do not bubble up from actual handler failures.
+		//              This may need an extra callback to be set into the
+		//              asset registry to report load state. Also needed for
+		//              assets which are required before scene realization.
 		bool incomplete = false;
 		for(auto& value : manifest.sources | std::views::values) {
-			auto handler = asset->get_handler(value.format);
+			// TODO(Emily): This needs to take the asset pool.
+			auto handler = asset->get_handler(value.source, value.format);
 			if(!handler) {
 				SPDLOG_LOGGER_WARN(
 						logger,
@@ -91,7 +135,6 @@ namespace crawlspace {
 						value.format);
 
 				incomplete = true;
-				continue;
 			}
 		}
 

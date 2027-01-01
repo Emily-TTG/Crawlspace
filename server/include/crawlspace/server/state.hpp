@@ -8,7 +8,7 @@
 #include <crawlspace/common/state.hpp>
 
 namespace crawlspace::server {
-	class database;
+	class server_database;
 	class server_session;
 
 	using world_map = boost::unordered::concurrent_flat_map<
@@ -24,10 +24,10 @@ namespace crawlspace::server {
 	struct server_state {
 		common_state common;
 
-		logger_config logger_config;
+		logger_config logger;
 		server_config config;
 
-		std::unique_ptr<database> database;
+		std::unique_ptr<server_database> database;
 
 		world_map worlds;
 		session_map sessions;

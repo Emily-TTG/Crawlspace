@@ -6,6 +6,8 @@
 
 #include <boost/algorithm/hex.hpp>
 
+#include "crawlspace/common/state.hpp"
+
 namespace crawlspace {
 	using hash_data = manifest_data::source_data::hash_data;
 	using actor_source = manifest_data::actor::actor_source;
@@ -22,16 +24,23 @@ namespace simdjson {
 		if(auto error = in.get_string().get(string)) return error;
 
 		const auto it = std::ranges::find(string, ':');
-		const std::string_view data(it + 1, string.end());
+		// The separator is optional as `none` carries no data.
+		const std::string_view data = it == string.end() ?
+				std::string_view{} :
+				std::string_view(it + 1, string.end());
 
 		if(const std::string_view type(string.begin(), it); type == "none") {
 			out.type = crawlspace::hash_data::hash_type::none;
 			out.none = {};
 		}
 		else if(type == "blake3") {
+			// `unhex` does not bound its output.
+			if(data.size() != out.blake3.size() * 2) return INCORRECT_TYPE;
+
 			out.type = crawlspace::hash_data::hash_type::blake3;
 			out.blake3 = {};
 
+			// TODO(Emily): Use `sodium_hex2bin`.
 			boost::algorithm::unhex(
 					data,
 					reinterpret_cast<std::uint8_t*>(out.blake3.data()));
@@ -53,6 +62,8 @@ namespace simdjson {
 		if(auto error = in.get_string().get(string)) return error;
 
 		const auto it = std::ranges::find(string, ':');
+		if(it == string.end()) return INCORRECT_TYPE;
+
 		const std::string_view data(it + 1, string.end());
 
 		if(const std::string_view type(string.begin(), it); type == "asset") {
@@ -75,41 +86,29 @@ namespace crawlspace {
 	// TODO(Emily): World load time (CPU not network) should be capped.
 	// TODO(Emily): Report malformed/mistyped JSON. Custom log sink to
 	//              propagate specifically asset parse errors up to the user.
-	fu2::unique_function<data_filter::stream_handler> manifest_parser(
-			boost::asio::thread_pool& executor,
+	fu2::unique_function<collect_function> manifest_parser(
+			tbb::task_arena& arena,
 			fu2::unique_function<manifest_handler> handler) {
 
-		return [&executor, handler = std::move(handler)](
+		return [&arena, handler = std::move(handler)](
 				const std::span<const std::byte> data,
-				boost::outcome_v2::result<bool> result) mutable ->
+				const collect_result result) mutable ->
 				awaitable_error {
 
 			if(!result) {
-				co_await handler(application_error(
-						application_error_code::incomplete_read));
-
-				co_return application_error(
-						application_error_code::incomplete_read);
-			}
-
-			if(!result.assume_value()) {
 				co_await handler(result.assume_error());
 				co_return result.assume_error();
 			}
 
-			auto json = simdjson::padded_string(string_from_freeform(data));
-			auto parse = [
-					handler = std::move(handler),
-					json = std::move(json)] mutable -> awaitable {
+			auto parse = [data] -> boost::outcome_v2::result<manifest_data> {
+				const simdjson::padded_string json(string_from_freeform(data));
 
 				// TODO(Emily): Should the parser be preserved.
 				simdjson::ondemand::parser parser;
 				auto it = parser.iterate(json);
 				if(it.error()) {
-					co_await handler(application_error(
-							application_error_code::malformed_json_document));
-
-					co_return;
+					return application_error(
+							application_error_code::malformed_json_document);
 				}
 
 				simdjson::ondemand::document document =
@@ -134,17 +133,24 @@ namespace crawlspace {
 					}
 					*/
 
-					co_await handler(application_error(
-							application_error_code::malformed_json_document));
-
-					co_return;
+					return application_error(
+							application_error_code::malformed_json_document);
 				}
 
-				co_await handler(std::move(manifest));
+				return manifest;
 			};
 
-			coroutine::spawn_detached(executor, std::move(parse));
-			co_return application_error(application_error_code::success);
+			auto parsed = co_await coroutine::dispatch_arena<
+					boost::outcome_v2::result<manifest_data>>(
+					arena,
+					std::move(parse));
+
+			const auto error = parsed ?
+					application_error(application_error_code::success) :
+					parsed.assume_error();
+
+			co_await handler(std::move(parsed));
+			co_return error;
 		};
 	}
 }

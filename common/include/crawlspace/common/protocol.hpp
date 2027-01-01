@@ -129,7 +129,7 @@ namespace crawlspace::protocol {
 	};
 
 	struct [[gnu::packed]] request_world_join_response {
-		blake3_hash world_manifest_hash;
+		blake3_hash manifest_hash;
 		bool do_proxy;
 		freeform proxy_base_url;
 	};

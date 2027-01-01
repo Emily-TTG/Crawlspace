@@ -7,15 +7,23 @@
  */
 
 namespace crawlspace::server {
-	// TODO(Emily): Apply per-world log name from
-	//              `std::make_shared<spdlog::logger>(uri.buffer())`.
-
 	server_world::server_world(
-			common_state& state,
+			const std::shared_ptr<spdlog::logger>& logger,
 			boost::asio::thread_pool& io_pool,
+			tbb::task_arena& asset_pool,
 			// ReSharper disable once CppPassValueParameterByConstReference
-			const boost::urls::url_view world_manifest) :
-			world(state, io_pool, world_manifest) {}
+			std::shared_ptr<entt::registry>&& scene,
+			std::unique_ptr<asset_registry>&& asset) :
+			world(
+				logger,
+				io_pool,
+				asset_pool,
+				server_data,
+				std::move(scene),
+				std::move(asset)) {
+
+		// TODO(Emily): Register web into the data source.
+	}
 
 	server_world::~server_world() = default;
 

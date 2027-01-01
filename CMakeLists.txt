@@ -113,7 +113,8 @@ function(crawlspace_default_options TARGET)
 	target_compile_options(
 			${TARGET} PRIVATE
 			"$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=>"
-			"-Wno-attributes")
+			"-Wno-attributes"
+			"-Wno-unknown-pragmas")
 
 	if(${CRAWLSPACE_TIME_TRACE})
 		target_compile_options(

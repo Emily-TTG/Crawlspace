@@ -64,10 +64,10 @@ namespace crawlspace::server {
 		if(!lookup) {
 			/*
 			 * TODO(Emily): Slow pwhash only happens in the case that the
-			 * lookup succeeds so a bad actor could do response-time probing
-			 * for usernames.
-			 * Add a dummy password hash that occurs in failure pathways to
-			 * equalize timing.
+			 *              lookup succeeds so a bad actor could do
+			 *              response-time probing for usernames.
+			 *              Add a dummy password hash that occurs in failure
+			 *              pathways to equalize timing.
 			 */
 			co_await send<protocol::authorize_failure>({
 					protocol::authorize_failure_reason::invalid_credentials
@@ -131,7 +131,7 @@ namespace crawlspace::server {
 				username,
 				boost::uuids::to_string(uuid)));
 
-		apply_logger_defaults(logger, state.logger_config);
+		apply_logger_defaults(logger, state.logger);
 	}
 
 	// TODO(Emily): Handle some abuse deterrents for guest accounts with IP
@@ -168,7 +168,7 @@ namespace crawlspace::server {
 				"session(\\[guest]{{{}}})",
 				boost::uuids::to_string(uuid)));
 
-		apply_logger_defaults(logger, state.logger_config);
+		apply_logger_defaults(logger, state.logger);
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeConst
@@ -186,7 +186,7 @@ namespace crawlspace::server {
 
 		const auto url_string = string_from_freeform(url_data);
 
-		const boost::system::result<boost::urls::url> url =
+		boost::system::result<boost::urls::url> url =
 				boost::urls::parse_uri(url_string);
 
 		if(!url) {
@@ -289,38 +289,64 @@ namespace crawlspace::server {
 			}
 		}
 
-		{
-			state.worlds.try_emplace_and_visit(
-					world_key,
-					[&](auto& pair) {
-						pair.second = std::make_shared<server_world>(
-								state.common,
-								reliable.get_executor(),
-								url.unsafe_value());
+		state.worlds.try_emplace_and_visit(
+				world_key,
+				[&](auto& pair) {
+					auto logger = std::make_shared<spdlog::logger>(
+							url.unsafe_value().buffer());
 
-						world = pair.second;
-					},
-					[&](auto& pair) {
-						world = pair.second;
-					});
-		}
+					apply_logger_defaults(logger, state.logger);
 
-		world->add_pending_client(shared_from_this());
+					auto scene = std::make_shared<entt::registry>();
+					pair.second = std::make_shared<server_world>(
+							std::move(logger),
+							reliable.get_executor(),
+							state.common.asset_pool,
+							std::move(scene),
+							// TODO(Emily): Server registry.
+							std::make_unique<asset_registry>(logger, scene));
 
-		stage = session_stage::joining_world;
-
-		co_await send<protocol::request_world_join_response>(
-				{
-						.world_manifest_hash = world->get_world_manifest().hash,
-						// TODO(Emily): This hardcoded to not proxy at the
-						//              moment.
-						.do_proxy = false,
-						.proxy_base_url = {
-								static_cast<protocol::freeform_extent>(
-									url_data.size())
-						}
+					world = pair.second;
 				},
-				url_data);
+				[&](auto& pair) {
+					world = pair.second;
+				});
+
+		const auto result = co_await world->load(
+				world_key,
+				[&](const protocol::blake3_hash& hash) -> awaitable {
+					world->add_pending_client(shared_from_this());
+
+					stage = session_stage::joining_world;
+
+					// TODO(Emily): This hardcoded to not proxy at the moment.
+					// TODO(Emily): Would like a nicer freeform helper that
+					//              adapts extent.
+					co_await send<protocol::request_world_join_response>(
+							{
+									.manifest_hash = hash,
+									.do_proxy = false,
+									.proxy_base_url = {
+											static_cast<protocol::freeform_extent>(url_data.size())
+									}
+							},
+							url_data);
+
+					co_return;
+				});
+
+		// TODO(Emily): Teardown after this.
+		if(result) {
+			SPDLOG_LOGGER_ERROR(
+					logger,
+					"failed to load world '{}': {}",
+					world_key.buffer(),
+					result.message());
+
+			co_await send<protocol::request_world_join_failure>({
+					protocol::world_join_failure_reason::internal_server_error
+			});
+		}
 	}
 
 	// ReSharper disable once CppMemberFunctionMayBeStatic
@@ -352,8 +378,8 @@ namespace crawlspace::server {
 			signal_set(io_pool, SIGINT, SIGTERM)
 			{
 
-		apply_logger_defaults(server_logger, state.logger_config);
-		apply_logger_defaults(session_logger, state.logger_config);
+		apply_logger_defaults(server_logger, state.logger);
+		apply_logger_defaults(session_logger, state.logger);
 
 		if(state.common.config.allow_world_asset_from_local_peer) {
 			SPDLOG_LOGGER_WARN(

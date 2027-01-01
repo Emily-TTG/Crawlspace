@@ -100,3 +100,17 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spdlog SYSTEM EXCLUDE_FROM_ALL)
 set(BOOST_SUPERPROJECT_VERSION 1.91.0)
 set(BUILD_TESTING OFF)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/spirit_x4 SYSTEM EXCLUDE_FROM_ALL)
+
+# TODO(Emily): Could it be worth us rolling our own simdjson-based parser?
+add_library(tinygltf STATIC)
+set_target_properties(tinygltf PROPERTIES C_STANDARD 11)
+target_include_directories(tinygltf PUBLIC ${CMAKE_CURRENT_LIST_DIR}/tinygltf)
+
+target_sources(
+		tinygltf PUBLIC
+		${CMAKE_CURRENT_LIST_DIR}/tinygltf/tiny_gltf_v3.h
+		${CMAKE_CURRENT_LIST_DIR}/tinygltf/tinygltf_json_c.h)
+
+target_sources(
+		tinygltf PRIVATE
+		${CMAKE_CURRENT_LIST_DIR}/tinygltf/tiny_gltf_v3.c)

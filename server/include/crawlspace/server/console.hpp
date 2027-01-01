@@ -31,7 +31,7 @@ namespace crawlspace::server {
 
 		boost::asio::thread_pool& io_pool;
 
-		server& server;
+		server& owner;
 		server_state& state;
 
 		std::jthread thread;

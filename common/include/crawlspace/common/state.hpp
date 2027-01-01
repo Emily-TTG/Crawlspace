@@ -19,6 +19,7 @@ namespace crawlspace {
 		common_config config;
 
 		tbb::task_arena generic_pool;
+		tbb::task_arena asset_pool;
 
 		boost::uuids::random_generator uuid_generator;
 

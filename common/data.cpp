@@ -59,21 +59,42 @@ namespace crawlspace {
 		return application_error(application_error_code::no_matching_filter);
 	}
 
-	fu2::unique_function<data_filter::stream_handler> collect_handler(
-			fu2::unique_function<data_filter::stream_handler> inner) {
+	fu2::unique_function<data_filter::stream_handler> collect(
+			fu2::unique_function<collect_function> inner,
+			std::optional<fu2::unique_function<collect_hash>>&& do_hash) {
+
+		blake3_hasher collect_hasher{};
+		if(do_hash) blake3_hasher_init(&collect_hasher);
 
 		return [inner = std::move(inner),
-				collect = std::make_unique<std::vector<std::byte>>()](
+				collect = std::make_unique<std::vector<std::byte>>(),
+				do_hash = std::move(do_hash),
+				hasher = std::move(collect_hasher)](
 				const std::span<const std::byte> data,
 				const boost::outcome_v2::result<bool> result) mutable ->
-				awaitable_error {
+						awaitable_error {
 
-			if(!result) co_return co_await inner(data, result);
+			if(!result) co_return co_await inner(data, result.assume_error());
 
 			collect->insert_range(collect->end(), data);
+			if(do_hash) {
+				blake3_hasher_update(&hasher, data.data(), data.size());
+			}
 
 			if(result.assume_value()) {
-				co_return co_await inner(std::span(*collect), result);
+				std::optional<protocol::blake3_hash> hash = std::nullopt;
+				if(do_hash) {
+					hash = protocol::blake3_hash{};
+					auto& out = hash.value();
+					blake3_hasher_finalize(
+							&hasher,
+							reinterpret_cast<std::uint8_t*>(out.data()),
+							out.size());
+
+					co_await do_hash.value()(out);
+				}
+
+				co_return co_await inner(std::span(*collect), hash);
 			}
 
 			co_return application_error(application_error_code::success);

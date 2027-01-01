@@ -60,6 +60,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 							.allow_world_asset_from_local_peer = true,
 					},
 					.generic_pool = tbb::task_arena(1),
+					.asset_pool = tbb::task_arena(4),
 					.uuid_generator = {},
 					.web_connections = {}
 			},
@@ -112,16 +113,21 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 		}
 	}
 
+	auto scene = std::make_shared<entt::registry>();
 	state.local_world = std::make_shared<world>(
 			logger,
 			state.io_pool,
-			// TODO(Emily): These shouldn't share the same pool, don't
-			//              currently have a good way to put a work guard on
-			//              the asset pool without boxing it.
-			state.io_pool,
-			boost::urls::url("file:///world.json"),
+			state.common.asset_pool,
 			state.local_data,
-			std::make_unique<client::client_asset_registry>(logger));
+			std::move(scene),
+			std::make_unique<client::client_asset_registry>(logger, scene));
+
+	auto world_load = coroutine::spawn_future(
+			state.io_pool,
+			[&] -> awaitable_error {
+				co_return co_await state.local_world->load(
+						boost::urls::url("file:///world.json"));
+			});
 
 	state.log_manager.createLog("ogre", true, false, true)->addListener(
 			&state.log_listener);
@@ -129,10 +135,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int, char**) {
 	state.ogre = std::make_unique<Ogre::Root>("", "", "");
 	state.scene_manager = std::shared_ptr<Ogre::SceneManager>(
 			state.ogre->createSceneManager(),
-			std::bind(
-					&Ogre::Root::destroySceneManager,
-					state.ogre.get(),
-					_1));
+			std::bind_front<&Ogre::Root::destroySceneManager>(
+					state.ogre.get()));
 
 	state.gl_plugin.install();
 
@@ -285,6 +289,15 @@ R"(
 )");
 	document->Show();
 	state.render_interface->set_document(document);
+
+	if(const auto world_result = world_load.get()) {
+		SPDLOG_LOGGER_ERROR(
+				logger,
+				"failed to load local world: {}",
+				world_result.message());
+
+		return SDL_APP_FAILURE;
+	}
 
 	// connect_future.wait();
 	//

@@ -16,11 +16,15 @@ namespace crawlspace::server {
 	class server_world : public world {
 		std::vector<std::shared_ptr<server_session>> clients;
 
+		data_source server_data;
+
 	public:
 		server_world(
-				common_state&,
+				const std::shared_ptr<spdlog::logger>&,
 				boost::asio::thread_pool&,
-				boost::urls::url_view);
+				tbb::task_arena&,
+				std::shared_ptr<entt::registry>&&,
+				std::unique_ptr<asset_registry>&&);
 
 		~server_world();
 

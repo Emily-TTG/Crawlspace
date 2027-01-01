@@ -3,6 +3,7 @@
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
+#include <boost/asio/experimental/concurrent_channel.hpp>
 
 #include <tbb/task_arena.h>
 
@@ -12,6 +13,9 @@ namespace crawlspace {
 
 	using awaitable = boost::asio::awaitable<void>;
 	using awaitable_error = boost::asio::awaitable<boost::system::error_code>;
+
+	using completion_channel = boost::asio::experimental::concurrent_channel<
+			void(boost::system::error_code)>;
 
 	// TODO(Emily): Spawn into memory pools.
 	class coroutine {

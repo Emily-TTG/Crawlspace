@@ -21,7 +21,7 @@
 //              https://github.com/anarthal/nativepg.
 
 namespace crawlspace::server {
-	database::database(
+	server_database::server_database(
 			boost::asio::thread_pool& io_pool,
 			server_state& state,
 			const std::filesystem::path& database_file) :
@@ -29,7 +29,7 @@ namespace crawlspace::server {
 			state(state),
 			strand(io_pool.get_executor()) {
 
-		apply_logger_defaults(logger, state.logger_config);
+		apply_logger_defaults(logger, state.logger);
 
 		try {
 			sql = std::make_unique<SQLite::Database>(
@@ -88,9 +88,9 @@ namespace crawlspace::server {
 #undef CRAWLSPACE_SQL_STATEMENT
 	}
 
-	database::~database() = default;
+	server_database::~server_database() = default;
 
-	database::query_result database::consume_sql_exception(
+	server_database::query_result server_database::consume_sql_exception(
 			const std::string_view statement,
 			const SQLite::Exception& exception,
 			const std::string_view context) const {
@@ -109,7 +109,7 @@ namespace crawlspace::server {
 				query_result::error;
 	}
 
-	std::optional<boost::uuids::uuid> database::uuid_from_chars(
+	std::optional<boost::uuids::uuid> server_database::uuid_from_chars(
 			const char* uuid) const {
 
 		boost::uuids::uuid result{};
@@ -133,7 +133,7 @@ namespace crawlspace::server {
 
 	// TODO(Emily): Database-level input sanitization (or possibly one level up
 	//              to avoid inconsistency between database backends).
-	boost::asio::awaitable<database::query_result> database::register_user(
+	boost::asio::awaitable<server_database::query_result> server_database::register_user(
 			const boost::uuids::uuid& uuid,
 			const std::string& username,
 			const std::string& password) const {
@@ -182,7 +182,7 @@ namespace crawlspace::server {
 		co_return query_result::ok;
 	}
 
-	boost::asio::awaitable<database::query_result> database::delete_user(
+	boost::asio::awaitable<server_database::query_result> server_database::delete_user(
 			const boost::uuids::uuid& uuid) const {
 
 		co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);
@@ -210,8 +210,8 @@ namespace crawlspace::server {
 	}
 
 	boost::asio::awaitable<boost::outcome_v2::result<
-			database::user_lookup,
-			database::query_result>> database::lookup_user_by_name(
+			server_database::user_lookup,
+			server_database::query_result>> server_database::lookup_user_by_name(
 			const std::string& name) const {
 
 		co_await boost::asio::dispatch(strand, boost::asio::use_awaitable);

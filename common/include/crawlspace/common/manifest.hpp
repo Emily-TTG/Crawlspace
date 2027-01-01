@@ -7,6 +7,8 @@
 
 #include <abnf2spirit/mime.hpp>
 
+#include <tbb/task_arena.h>
+
 namespace crawlspace {
 	struct manifest_data {
 		struct {
@@ -99,7 +101,7 @@ namespace crawlspace {
 	using manifest_handler = awaitable(
 			const boost::outcome_v2::result<manifest_data>&);
 
-	fu2::unique_function<data_filter::stream_handler> manifest_parser(
-			boost::asio::thread_pool&,
+	fu2::unique_function<collect_function> manifest_parser(
+			tbb::task_arena&,
 			fu2::unique_function<manifest_handler>);
 }

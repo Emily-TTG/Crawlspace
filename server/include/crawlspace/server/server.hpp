@@ -4,8 +4,7 @@
 #include <crawlspace/server/datagram.hpp>
 
 #include <crawlspace/common/session.hpp>
-
-#include <../../../../common/platform/native/include/crawlspace/common/transport.hpp>
+#include <crawlspace/common/transport.hpp>
 
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/signal_set.hpp>

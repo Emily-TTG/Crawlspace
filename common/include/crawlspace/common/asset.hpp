@@ -19,8 +19,14 @@ namespace crawlspace {
 	private:
 		std::shared_ptr<spdlog::logger> logger;
 
+	protected:
+		std::shared_ptr<entt::registry> scene;
+
 	public:
-		explicit asset_registry(const std::shared_ptr<spdlog::logger>&);
+		asset_registry(
+				const std::shared_ptr<spdlog::logger>&,
+				const std::shared_ptr<entt::registry>&);
+
 		virtual ~asset_registry();
 
 	public:
@@ -28,9 +34,19 @@ namespace crawlspace {
 		asset_registry& operator=(const asset_registry&) noexcept = delete;
 
 		asset_registry(asset_registry&&) noexcept;
-		asset_registry& operator=(asset_registry&&) noexcept;
+		asset_registry& operator=(asset_registry&&) noexcept = delete;
+
+	protected:
+		awaitable_error handle_gltf(
+				boost::urls::url,
+				bool,
+				std::span<const std::byte>,
+				collect_result) const;
 
 	public:
-		virtual handler_result get_handler(const abnf2spirit::mime::parsed&);
+		// NOTE(Emily): The URI is just used for recording context information.
+		virtual handler_result get_handler(
+				boost::urls::url_view,
+				const abnf2spirit::mime::parsed&);
 	};
 }

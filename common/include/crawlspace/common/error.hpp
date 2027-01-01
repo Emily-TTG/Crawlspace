@@ -15,6 +15,7 @@ namespace crawlspace {
 		// URI did not resolve.
 		no_matching_filter,
 		malformed_json_document,
+		malformed_gltf_data,
 		incomplete_read,
 
 		// asset
